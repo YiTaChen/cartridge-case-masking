@@ -86,7 +86,7 @@ window.TestWorkspace = (() => {
     const old = input === image ? selectedPrimary : selectedPartner;
     const picked = input.files[0] || null;
     if (picked === old) return;
-    if (!canReplacePrediction()) {
+    if (input.disabled || !canReplacePrediction()) {
       assign(input, old);
       return;
     }
@@ -100,6 +100,7 @@ window.TestWorkspace = (() => {
       selectedPartner = picked;
     }
     sync();
+    window.AnalysisWorkspace.inputChanged();
   }
 
   async function request(url, body) {

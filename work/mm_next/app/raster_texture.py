@@ -135,6 +135,58 @@ def resolve(scores, thresholds):
     return dict(route=None, confidence='low', candidates=choices, reason=reason)
 
 
+def has_common_matte(rgb):
+    """Check for a consistent editor-added border even when its edge cannot be rectified."""
+    side = 5
+    corners = np.concatenate([rgb[y,x].reshape(-1,3)
+                              for y in (slice(side),slice(-side,None))
+                              for x in (slice(side),slice(-side,None))])
+    return np.max(np.ptp(corners, axis=0)) <= 6
+
+
+def confirm_ambiguous(rgb, scores, state, outcome, *, rectified_frame):
+    """Retry an abstention with two corroborating views of the preprocessed copy."""
+    # Photos need evidence of an inset or rotation matte to justify looking past the
+    # entire upload. An assignment scan needs its full-frame lighting pattern.
+    plausible = {CLASSES[index] for index in np.argsort(-scores)[:2]} - {'unknown','assignment_gray'}
+    if 'photo' in plausible and not (rectified_frame or has_common_matte(rgb)):
+        plausible.discard('photo')
+    # Recovery into the false-color route requires actual color in the input.
+    # The full-frame route can still recognize validated monochrome height displays.
+    if (np.ptp(rgb, axis=2) > 12).mean() <= .04:
+        plausible.discard('height_palette')
+    if not plausible:
+        return outcome
+
+    image = Image.fromarray(rgb)
+    views = []
+    for margin in (.10, .18):
+        inset = round(SIDE * margin)
+        crop = image.crop((inset, inset, SIDE-inset, SIDE-inset))
+        views.append(np.asarray(crop.resize((SIDE,SIDE), Image.Resampling.LANCZOS)))
+    low, high = np.quantile(rgb.mean(axis=2), (.05,.95))
+    gain = float(np.clip(188 / max(high-low, 1), 1., 2.30))
+    if gain > 1.02:
+        midpoint = (low+high)/2
+        normalized = np.rint(np.clip((rgb-midpoint)*gain+127.5,0,255)).astype(np.uint8)
+        views.append(normalized)
+
+    thresholds = state[-1]
+    votes = []
+    for view in views:
+        view_scores = score_grid(view, state)
+        best, runner = np.argsort(-view_scores)[:2]
+        margin = view_scores[best] - view_scores[runner]
+        if CLASSES[best] in plausible and margin >= 1.30 * thresholds[best]:
+            votes.append(CLASSES[best])
+    for route in votes:
+        if votes.count(route) >= 2:
+            remaining = [key for key in outcome['candidates'] if key != route]
+            return dict(route=route, confidence='medium', candidates=[route,*remaining[:2]],
+                        reason=REASONS[route])
+    return outcome
+
+
 def detect_raster(image):
     unframed = without_rotation_frame(image)
     rgb = sample(unframed if unframed is not None else image)
@@ -162,6 +214,8 @@ def detect_raster(image):
         if relief is None and supports_generic_relief(rgb, CLASSES):
             relief = 'relief_gray'
     if relief is None:
+        if route is None:
+            return confirm_ambiguous(rgb, scores, state, outcome, rectified_frame=unframed is not None)
         return outcome
     choices = [key for key in outcome['candidates'] if key!=relief]
     outcome.update(

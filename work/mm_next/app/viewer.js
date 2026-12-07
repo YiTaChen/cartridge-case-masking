@@ -297,7 +297,7 @@ const detections = new WeakMap();
 const maximum = 35 * 1024 * 1024;
 const methods = {specialized: "圖種專用", gray: "既有灰階", fusion: "邊界融合"};
 const help = {
-  auto: "上傳後依檔案與影像特徵判斷，可手動選擇圖種。",
+  auto: "選取檔案後會自動辨識與分析。若無法確定，請選擇圖種。",
   assignment_gray: "使用作業灰階模型辨識各層局部痕跡。",
   height: "通用高度方法依有效量測網格尋找環帶與局部候選。",
   ames_height: "適用 Ames 量測樣式。紅色可選官方環帶或局部研究候選，其他色層依個別證據標示。",
@@ -324,6 +324,8 @@ const states = {
   "kept-specialized-components": "沿用專用輪廓", "low-specialized-support": "專用信心不足"
 };
 let result;
+let selectedKind = kind.value;
+let activeDetection;
 let predictionRunning = false;
 let predictionStatus = "";
 let examples = [];
@@ -338,6 +340,14 @@ function resolvedRoute() {
 
 function isAmes(route) {
   return route?.startsWith("ames_");
+}
+
+function usableFile(candidate) {
+  return candidate && candidate.size > 0 && candidate.size <= maximum;
+}
+
+function canAnalyze(route) {
+  return route && usableFile(file.files[0]) && (route !== "photo_pair" || usableFile(partner.files[0]));
 }
 
 function showRedHelp() {
@@ -361,8 +371,13 @@ function updateAnalysisControls() {
     selection.textContent = name;
     selection.hidden = !name;
   }
-  get("route-help").textContent = t(help[route || "auto"]);
-  button.disabled = predictionRunning || !file.files.length || (paired && !partner.files.length) || (choose === "auto" && !route);
+  const routeHelp = [t(help[route || "auto"])];
+  if (paired && usableFile(file.files[0]) && !usableFile(partner.files[0])) {
+    routeHelp.push(t(partner.files.length ? "檔案須大於 0 且不超過 35 MB。" : "上傳對應的環光照片後會自動分析。"));
+  }
+  get("route-help").textContent = routeHelp.join(" ");
+  button.disabled = predictionRunning || !canAnalyze(route);
+  button.hidden = button.disabled;
 }
 
 function actionButton(label, action) {
@@ -391,6 +406,12 @@ function updateDetection() {
     return;
   }
 
+  if (!usableFile(selected)) {
+    box.dataset.state = "manual";
+    summary.textContent = t("檔案須大於 0 且不超過 35 MB。");
+    return;
+  }
+
   box.dataset.state = auto && status?.prediction && !status.prediction.kind ? "manual" : "";
   if (!auto) {
     summary.textContent = t("目前使用手動選擇的圖種 · {route}", {route: routeLabel(kind.value)});
@@ -403,7 +424,7 @@ function updateDetection() {
     } else if (status?.prediction) {
       reason.textContent = status.prediction.reason ? translateServer(status.prediction.reason, "自動判斷尚無明確建議。") : t("自動判斷尚無明確建議。");
       reason.hidden = false;
-    } else if (!status?.error) {
+    } else if (status && !status.error) {
       reason.textContent = t("正在比對自動判斷的建議…");
       reason.hidden = false;
     }
@@ -435,10 +456,7 @@ function updateDetection() {
   if (!result.kind) {
     for (const option of result.alternatives || []) {
       if (!routeLabels.has(option.kind)) continue;
-      actions.append(actionButton(t("選擇 {route}", {route: routeLabel(option.kind)}), () => {
-        kind.value = option.kind;
-        refreshInputRoute();
-      }));
+      actions.append(actionButton(t("選擇 {route}", {route: routeLabel(option.kind)}), () => selectKind(option.kind)));
     }
     actions.hidden = !actions.childElementCount;
   }
@@ -448,7 +466,8 @@ async function detect(selected, state) {
   try {
     const url = "/api/v1/detect?" + new URLSearchParams({name: selected.name});
     const response = await fetch(url, {
-      method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: selected
+      method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: selected,
+      signal: state.controller.signal
     });
     if (response.status === 404 || response.status === 415) {
       state.retryable = false;
@@ -464,36 +483,55 @@ async function detect(selected, state) {
       reason: typeof data.reason === "string" ? data.reason : ""
     };
   } catch (error) {
+    if (state.controller.signal.aborted) return;
     state.error = error instanceof TypeError ? "無法連線至本機判斷服務。請重試或手動選擇圖種。" : error.message;
   }
-  if (file.files[0] === selected && detections.get(selected) === state) {
-    updateAnalysisControls();
-    updateDetection();
-  }
+  if (file.files[0] !== selected || detections.get(selected) !== state) return;
+  activeDetection = undefined;
+  updateAnalysisControls();
+  updateDetection();
+  if (kind.value === "auto") analyzeSelected();
 }
 
 function refreshInputRoute(retry = false) {
   const selected = file.files[0];
-  if (selected && (retry || !detections.has(selected))) {
-    const state = {};
+  if (activeDetection && (retry || activeDetection !== selected)) {
+    detections.get(activeDetection).controller.abort();
+    detections.delete(activeDetection);
+    activeDetection = undefined;
+  }
+  if (kind.value === "auto" && usableFile(selected) && (retry || !detections.has(selected))) {
+    const state = {controller: new AbortController()};
+    activeDetection = selected;
     detections.set(selected, state);
-    if (!selected.size || selected.size > maximum) {
-      state.error = "檔案須大於 0 且不超過 35 MB。";
-    } else {
-      void detect(selected, state);
-    }
+    void detect(selected, state);
   }
   updateAnalysisControls();
   updateDetection();
 }
 
-kind.addEventListener("change", () => refreshInputRoute());
+function selectKind(next) {
+  const selected = file.files[0];
+  const route = next === "auto" ? detections.get(selected)?.prediction?.kind : next;
+  const reuseResult = result && result.kind === route;
+  if (predictionRunning || (selected && !reuseResult && !window.TestWorkspace.canReplacePrediction())) {
+    kind.value = selectedKind;
+    return;
+  }
+  kind.value = selectedKind = next;
+  if (selected && !reuseResult) {
+    window.TestWorkspace.clearPrediction();
+    window.AnalysisWorkspace.clearPrediction();
+  }
+  refreshInputRoute();
+  if (!reuseResult) analyzeSelected();
+}
+
+kind.addEventListener("change", () => selectKind(kind.value));
 for (const {input, tile, feedback} of uploadFields) {
   const locked = () => input.disabled || tile.hidden || window.TestWorkspace?.uploadLocked;
   input.addEventListener("change", () => {
     feedback.textContent = "";
-    // The upload workspace may restore the previous file if the user keeps an unsaved result.
-    queueMicrotask(refreshInputRoute);
   });
   tile.addEventListener("dragover", event => {
     if (!event.dataTransfer?.types.includes("Files")) return;
@@ -930,6 +968,10 @@ async function run(action) {
 }
 
 window.AnalysisWorkspace = {
+  inputChanged() {
+    refreshInputRoute();
+    analyzeSelected();
+  },
   clearPrediction() {
     setPredictionStatus("");
     showPrediction(null);
@@ -940,16 +982,18 @@ window.AnalysisWorkspace = {
   },
 };
 
-form.addEventListener("submit", event => {
-  event.preventDefault();
+function analyzeSelected() {
   const route = resolvedRoute();
-  if (!route) return;
+  if (!canAnalyze(route)) return;
   const primary = file.files[0];
   const pair = route === "photo_pair" ? partner.files[0] : null;
   const illumination = route === "photo" ? get("light").value : "unknown";
   const redProfile = isAmes(route) ? amesRed.value : "official";
-  run(() => submit(primary, pair, route, illumination, redProfile));
-});
+  void run(() => submit(primary, pair, route, illumination, redProfile));
+}
+
+form.addEventListener("submit", event => event.preventDefault());
+button.addEventListener("click", analyzeSelected);
 
 async function exampleAsset(name) {
   const request = await fetch("/examples/" + encodeURIComponent(name));
@@ -962,15 +1006,12 @@ sampleButton.addEventListener("click", () => {
   const active = examples[Number(get("sample").value)];
   if (!active) return;
   run(async () => {
-    kind.value = active.kind;
-    get("light").value = active.light || "unknown";
-    amesRed.value = active.red || "official";
     file.value = "";
     partner.value = "";
     window.TestWorkspace.nameExample(active.file);
     refreshInputRoute();
     const [image, ring] = await Promise.all([exampleAsset(active.file), active.partner ? exampleAsset(active.partner) : null]);
-    return submit(image, ring, active.kind, active.light || "unknown", amesRed.value, active.credit);
+    return submit(image, ring, active.kind, active.light || "unknown", active.red || "official", active.credit);
   });
 });
 function localizeExamples() {
