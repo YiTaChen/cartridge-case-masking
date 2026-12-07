@@ -1,9 +1,10 @@
 "use strict";
 
 window.I18n = (() => {
-  const defaultLocale = "zh-Hant";
+  const defaultLocale = "en";
+  const sourceLocale = "zh-Hant";
   const storageKey = "cartridge-mask-language";
-  const locales = new Map([["zh-Hant", null], ["en", 0], ["fr-CA", 1]]);
+  const locales = new Map([[sourceLocale, null], ["en", 0], ["fr-CA", 1]]);
   const aliases = new Map([["zh", "zh-Hant"], ["en-CA", "en"], ["fr", "fr-CA"]]);
   const messages = new Map();
   const originalText = new WeakMap();
@@ -44,7 +45,7 @@ window.I18n = (() => {
 
   function server(value, fallback = "") {
     if (!value) return t(fallback);
-    return locale !== defaultLocale && /\p{Script=Han}/u.test(value) && !messages.has(value) && fallback
+    return locale !== sourceLocale && /\p{Script=Han}/u.test(value) && !messages.has(value) && fallback
       ? t(fallback) : t(value);
   }
 

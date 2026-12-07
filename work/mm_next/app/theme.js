@@ -3,18 +3,19 @@
 (() => {
   const key = "cartridge-mask-theme";
   const root = document.documentElement;
+  const themeOrDefault = theme => theme === "light" ? "light" : "dark";
   let savedTheme;
   try {
     savedTheme = localStorage.getItem(key);
   } catch {
     // The toggle can still apply for the current page.
   }
-  root.dataset.theme = savedTheme === "dark" ? "dark" : "light";
+  root.dataset.theme = themeOrDefault(savedTheme);
 
   document.addEventListener("DOMContentLoaded", () => {
     const toggle = document.getElementById("theme-toggle");
     const apply = theme => {
-      root.dataset.theme = theme === "dark" ? "dark" : "light";
+      root.dataset.theme = themeOrDefault(theme);
       toggle.setAttribute("aria-pressed", String(root.dataset.theme === "dark"));
     };
     apply(root.dataset.theme);
