@@ -21,4 +21,4 @@ The open-access archive from the third-party cartridge-case annotation project i
 
 ## Runtime attribution
 
-The bundled ONNX Runtime Web assets retain their published license and third-party notices in the [offline model directory](../outputs/9mm_灰階模型_本機執行/). The [model manifest](../MODEL_SHA256.json) records checksums of the shipped inference assets.
+The bundled ONNX Runtime Web assets retain their published license and third-party notices. The grayscale preprocessor also retains the Pillow license for its Pillow-derived bilinear resize implementation. The notices are in the [offline model directory](../outputs/9mm_灰階模型_本機執行/). The [model manifest](../MODEL_SHA256.json) records checksums of the shipped inference assets.

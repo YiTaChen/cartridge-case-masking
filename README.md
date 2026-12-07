@@ -132,6 +132,10 @@ Predictions can be compared with registered manual masks, edited in the browser,
 
 The repository includes the runnable source, learned inference models, and a curated comparison library. The demo uses the learned Ames fine-mask scorers independently of the local specimen-template atlas, so fine-layer predictions can differ from the full research workspace. See [data and runtime attribution](docs/DATA_SOURCES.md) for source terms and [the model manifest](MODEL_SHA256.json) for integrity checks. A [Traditional Chinese operator guide](work/mm_next/README.md) covers the complete review and editing workflow.
 
+## License
+
+The original workbench source code and documentation are available under the [MIT License](LICENSE). Bundled datasets, reference annotations, and third-party components retain their respective terms. [Data and third-party notices](docs/DATA_SOURCES.md)
+
 ## AI agent integration
 
 An AI agent with read access to this repository can clone it, install the dependencies, and run a local workbench without opening the web interface. The lifecycle CLI returns the server URL and can stop the instance the agent started. The `/api/v1` endpoints let the agent detect the input type, generate masks, inspect or preview and commit corrections, save and reopen cases, and download original uploads or COCO exports. [AI agent guide and runnable example](AGENTS.md) · [OpenAPI specification](work/mm_next/app/mask-api-openapi.json)
