@@ -357,7 +357,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.payload({'direction':None},404)
         if path==API_PREFIX or path.startswith(API_PREFIX+'/'):
             return self.api_response(mask_api().request('GET',path,parse_qs(url.query)))
-        assets={'/':('index.html','text/html'),'/viewer.js':('viewer.js','text/javascript'),
+        assets={'/':('index.html','text/html'),'/theme.js':('theme.js','text/javascript'),'/viewer.js':('viewer.js','text/javascript'),
                 '/library.js':('library.js','text/javascript'),'/style.css':('style.css','text/css'),
                 '/i18n.js':('i18n.js','text/javascript'),'/i18n-ui.js':('i18n-ui.js','text/javascript'),
                 '/i18n-service.js':('i18n-service.js','text/javascript'),

@@ -61,6 +61,13 @@
 
 .mask-editor-error { color: #8d2727; }
 
+:root[data-theme="dark"] .mask-editor-unsaved {
+  background: var(--warning-surface);
+  color: var(--warning-ink);
+}
+
+:root[data-theme="dark"] .mask-editor-error { color: var(--error-ink); }
+
 .mask-editor-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -99,6 +106,11 @@
   background: var(--mask-editor-accent);
   color: white;
   border-color: var(--mask-editor-accent);
+}
+
+:root[data-theme="dark"] .mask-editor-tools [aria-pressed="true"] {
+  background: var(--mask-editor-accent-soft);
+  color: var(--accent-strong);
 }
 
 .mask-editor-drawing label > span {

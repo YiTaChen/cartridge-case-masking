@@ -5,6 +5,7 @@ window.I18n.add({
   "9 mm 跨圖種遮罩": ["9 mm cartridge case masking", "Masquage de douilles de 9 mm"],
   "第二版": ["Version 2", "Version 2"],
   "語言": ["Language", "Langue"],
+  "深色模式": ["Dark mode", "Mode sombre"],
   "跳至工作區": ["Skip to workspace", "Aller à l’espace de travail"],
   "檢體庫": ["Specimen library", "Catalogue des spécimens"],
   "影像對照": ["Image comparison", "Comparaison des images"],

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title data-i18n>9 mm 跨圖種遮罩｜第二版</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/mask-editor.css">
   <script src="/i18n.js" defer></script>
@@ -27,10 +28,15 @@
       <span class="workspace-title" data-view="analysis" data-i18n>上傳新檔</span>
       <span class="workspace-title" data-view="edit" data-i18n>已儲存與編輯</span>
     </h1>
-    <div class="language-switch" role="group" aria-label="語言" data-i18n-aria-label="語言">
-      <button type="button" data-language="zh-Hant" lang="zh-Hant" aria-pressed="true">中文</button>
-      <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
-      <button type="button" data-language="fr-CA" lang="fr-CA" aria-pressed="false">Français</button>
+    <div class="header-controls">
+      <button id="theme-toggle" class="theme-toggle secondary" type="button" aria-pressed="false" aria-label="深色模式" data-i18n-aria-label="深色模式" title="深色模式" data-i18n-title="深色模式">
+        <span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label" data-i18n>深色模式</span>
+      </button>
+      <div class="language-switch" role="group" aria-label="語言" data-i18n-aria-label="語言">
+        <button type="button" data-language="zh-Hant" lang="zh-Hant" aria-pressed="true">中文</button>
+        <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
+        <button type="button" data-language="fr-CA" lang="fr-CA" aria-pressed="false">Français</button>
+      </div>
     </div>
   </header>
   <aside class="app-sidebar">

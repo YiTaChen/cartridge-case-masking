@@ -25,7 +25,7 @@ Open [the local workbench](http://127.0.0.1:8766/) and choose one of its three w
 - **Upload a new file** starts analysis after you choose or drop a file. When the type is uncertain, choose from illustrated examples with any suggested matches shown first. **Image type examples** is also available next to the upload settings. Paired reflectance waits for both photos. You can also run a bundled example, download the output before saving, save the full result for later, or choose **Save and edit** to save it and open the mask editor.
 - **Saved results & editing** brings together saved analyses, saved mask sets, and the mask editor. Reopen a result to review its layers or continue editing.
 
-The language selector offers Traditional Chinese, English, and Canadian French. The server binds to loopback and processes scans locally. The default Chrome path is the macOS application path. For Linux or a different installation, set `V12_CHROME_BINARY` to the browser executable before starting the app.
+The header offers Traditional Chinese, English, Canadian French, and a **Dark mode** toggle. The browser remembers the theme. The server binds to loopback and processes scans locally. The default Chrome path is the macOS application path. For Linux or a different installation, set `V12_CHROME_BINARY` to the browser executable before starting the app.
 
 You can run the native Ames height model directly:
 
