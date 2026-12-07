@@ -1,0 +1,39 @@
+{
+  "mode": "ames_relief",
+  "scope": "Ames official annular analysis ROI, grouped by firearm",
+  "epoch": 18,
+  "dev_mean_dice": {
+    "red": 0.9528912488775341
+  },
+  "dev_negative_pixel_rate": {
+    "red": 0.0
+  },
+  "thresholds": [
+    0.5800000000000001
+  ],
+  "training_groups": [
+    "%",
+    "A",
+    "C",
+    "D",
+    "E",
+    "F",
+    "J",
+    "K",
+    "N",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "X"
+  ],
+  "dev_groups": [
+    "B",
+    "T",
+    "U",
+    "V",
+    "W"
+  ],
+  "test_labels_used": false,
+  "checkpoint_sha256": "e4f4d6697449d62a3355a59735ce20dd7f1671f0e26bac1824196479fef94e73"
+}

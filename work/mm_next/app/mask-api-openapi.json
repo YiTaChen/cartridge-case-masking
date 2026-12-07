@@ -1,0 +1,1536 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "本機遮罩 API",
+    "version": "1.0.0",
+    "description": "在原尺寸影像格網查看、試畫和儲存遮罩。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8770/api/v1",
+      "description": "使用目前本機服務的連接埠"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "探索遮罩 API",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "服務資訊與可用入口",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases": {
+      "get": {
+        "summary": "列出已儲存的測試與遮罩",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "test",
+                "mask"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "案件清單",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cases": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CaseSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "cases"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{collection}/{id}": {
+      "get": {
+        "summary": "讀取單筆資料和版本",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "test",
+                "mask"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱或儲存遮罩的 ID。作為路徑片段時須 URL 編碼。"
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "未儲存的匯入記錄或分析草稿代號。請沿用回傳的連結。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "目前編輯狀態",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseState"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/cases/{collection}/{id}/image": {
+      "get": {
+        "summary": "取得原尺寸對位圖",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "test",
+                "mask"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱或儲存遮罩的 ID。作為路徑片段時須 URL 編碼。"
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "未儲存的匯入記錄或分析草稿代號。請沿用回傳的連結。"
+          },
+          {
+            "name": "box",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+,\\d+,\\d+,\\d+$"
+            },
+            "description": "半開原尺寸矩形 left,top,right,bottom。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原尺寸或裁切後的 PNG",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/cases/{collection}/{id}/overlay": {
+      "get": {
+        "summary": "取得全部圖層的疊圖",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "test",
+                "mask"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱或儲存遮罩的 ID。作為路徑片段時須 URL 編碼。"
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "未儲存的匯入記錄或分析草稿代號。請沿用回傳的連結。"
+          },
+          {
+            "name": "box",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+,\\d+,\\d+,\\d+$"
+            },
+            "description": "半開原尺寸矩形 left,top,right,bottom。"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "predicted"
+              ],
+              "default": "current"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原尺寸或裁切後的 PNG",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/cases/{collection}/{id}/masks/{layer}": {
+      "get": {
+        "summary": "取得單層二值遮罩",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "test",
+                "mask"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱或儲存遮罩的 ID。作為路徑片段時須 URL 編碼。"
+          },
+          {
+            "name": "layer",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "red",
+                "cyan",
+                "green",
+                "drag",
+                "purple"
+              ]
+            }
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "未儲存的匯入記錄或分析草稿代號。請沿用回傳的連結。"
+          },
+          {
+            "name": "box",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+,\\d+,\\d+,\\d+$"
+            },
+            "description": "半開原尺寸矩形 left,top,right,bottom。"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "current",
+                "predicted",
+                "edited"
+              ],
+              "default": "current"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "原尺寸或裁切後的 PNG",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/cases/{collection}/{id}/operations": {
+      "post": {
+        "summary": "在指定版本預覽或提交遮罩編輯",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "test",
+                "mask"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱或儲存遮罩的 ID。作為路徑片段時須 URL 編碼。"
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "未儲存的匯入記錄或分析草稿代號。請沿用回傳的連結。"
+          },
+          {
+            "name": "box",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+,\\d+,\\d+,\\d+$"
+            },
+            "description": "半開原尺寸矩形 left,top,right,bottom。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "編輯統計，或要求試畫時的 PNG",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/cases/test": {
+      "post": {
+        "summary": "以分析暫存代號儲存新測試",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已儲存測試",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseState"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/cases/import": {
+      "post": {
+        "summary": "從既有圖庫建立遮罩草稿",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "gray",
+                      "external"
+                    ]
+                  },
+                  "viewId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source",
+                  "viewId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "匯入的來源",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseState"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/analyze": {
+      "post": {
+        "summary": "分析新上傳的原始影像",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "height",
+                "ames_height",
+                "relief_gray",
+                "ames_relief",
+                "height_palette",
+                "assignment_gray",
+                "photo",
+                "photo_pair",
+                "synthetic_single",
+                "synthetic_single_low_fp",
+                "synthetic_multilight"
+              ],
+              "default": "auto"
+            },
+            "description": "可指定演算法，省略或設 auto 時依檔案內容辨識。配對照片請明確指定 photo_pair。"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "原始檔名。"
+          },
+          {
+            "name": "light",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unknown",
+                "ring",
+                "side"
+              ],
+              "default": "unknown"
+            }
+          },
+          {
+            "name": "red",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "official",
+                "local"
+              ],
+              "default": "official"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "簡明的分析結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analysis"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/guide": {
+      "get": {
+        "summary": "讀取給工具與操作人員的指南",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "使用指南",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "讀取機器可讀規格",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OpenAPI 格式",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{collection}/{id}/download": {
+      "get": {
+        "summary": "下載測試資料或獨立遮罩的 ZIP",
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "test",
+                "mask"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱或儲存遮罩的 ID。作為路徑片段時須 URL 編碼。"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "predicted",
+                "edited"
+              ],
+              "default": "predicted"
+            },
+            "description": "適用於 collection=mask。"
+          },
+          {
+            "name": "split",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "unassigned",
+                "train",
+                "valid",
+                "test"
+              ],
+              "default": "unassigned"
+            },
+            "description": "適用於 collection=mask。"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ZIP 檔",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
+    "/detect": {
+      "post": {
+        "operationId": "detectInputType",
+        "summary": "讀取檔案內容並建議圖種",
+        "description": "檢查單張影像、X3P 或六光 ZIP。此請求只判定圖種。低信心影像的 kind 為 null。",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "檔名供客戶端記錄。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "建議圖種或請使用者判讀",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputDetection"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "超過單檔 35 MiB 限制"
+          },
+          "415": {
+            "description": "媒體類型不符"
+          },
+          "422": {
+            "description": "格式損毀或不支援"
+          },
+          "429": {
+            "description": "已有其他辨識進行中"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Rectangle": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "rectangle"
+            ]
+          },
+          "bounds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "type",
+          "bounds"
+        ],
+        "additionalProperties": false
+      },
+      "Circle": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "circle"
+            ]
+          },
+          "center": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "radius": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "center",
+          "radius"
+        ],
+        "additionalProperties": false
+      },
+      "Stroke": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "stroke"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 1,
+            "maxItems": 512
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "type",
+          "points",
+          "width"
+        ],
+        "additionalProperties": false
+      },
+      "Polygon": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "polygon"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 3,
+            "maxItems": 512
+          }
+        },
+        "required": [
+          "type",
+          "points"
+        ],
+        "additionalProperties": false
+      },
+      "Shape": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Rectangle"
+          },
+          {
+            "$ref": "#/components/schemas/Circle"
+          },
+          {
+            "$ref": "#/components/schemas/Stroke"
+          },
+          {
+            "$ref": "#/components/schemas/Polygon"
+          }
+        ]
+      },
+      "Operation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "layer": {
+                "type": "string",
+                "enum": [
+                  "red",
+                  "cyan",
+                  "green",
+                  "drag",
+                  "purple"
+                ]
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "add",
+                  "remove",
+                  "replace"
+                ]
+              },
+              "shape": {
+                "$ref": "#/components/schemas/Shape"
+              },
+              "pngBase64": {
+                "type": "string",
+                "contentEncoding": "base64",
+                "contentMediaType": "image/png"
+              }
+            },
+            "required": [
+              "layer",
+              "op"
+            ],
+            "oneOf": [
+              {
+                "required": [
+                  "shape"
+                ]
+              },
+              {
+                "required": [
+                  "pngBase64"
+                ]
+              }
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "layer": {
+                "type": "string",
+                "enum": [
+                  "red",
+                  "cyan",
+                  "green",
+                  "drag",
+                  "purple",
+                  "all"
+                ]
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "reset"
+                ]
+              }
+            },
+            "required": [
+              "layer",
+              "op"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "OperationRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            },
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "preview": {
+            "type": "string",
+            "enum": [
+              "overlay",
+              "red",
+              "cyan",
+              "green",
+              "drag",
+              "purple"
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "operations"
+        ],
+        "if": {
+          "required": [
+            "preview"
+          ]
+        },
+        "then": {
+          "required": [
+            "dryRun"
+          ],
+          "properties": {
+            "dryRun": {
+              "const": true
+            }
+          }
+        }
+      },
+      "OperationStats": {
+        "type": "object",
+        "properties": {
+          "layer": {
+            "type": "string",
+            "enum": [
+              "red",
+              "cyan",
+              "green",
+              "drag",
+              "purple"
+            ]
+          },
+          "addedPixels": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "removedPixels": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 4,
+                "maxItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "beforePresent": {
+            "type": "boolean"
+          },
+          "afterPresent": {
+            "type": "boolean"
+          },
+          "beforePixels": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "afterPixels": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changedPixels": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "layer",
+          "addedPixels",
+          "removedPixels",
+          "bbox",
+          "beforePresent",
+          "afterPresent",
+          "beforePixels",
+          "afterPixels",
+          "changedPixels",
+          "changed"
+        ]
+      },
+      "OperationResult": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "string",
+            "enum": [
+              "test",
+              "mask"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "baseRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dryRun": {
+            "type": "boolean"
+          },
+          "committed": {
+            "type": "boolean"
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationStats"
+            }
+          }
+        },
+        "required": [
+          "collection",
+          "id",
+          "baseRevision",
+          "revision",
+          "dryRun",
+          "committed",
+          "stats"
+        ]
+      },
+      "Links": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "LayerState": {
+        "type": "object",
+        "properties": {
+          "predicted": {
+            "type": "boolean"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "edited": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "predicted",
+          "current",
+          "edited"
+        ]
+      },
+      "CaseSummary": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "string",
+            "enum": [
+              "test",
+              "mask"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "collection",
+          "id",
+          "name"
+        ]
+      },
+      "CaseState": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "type": "string",
+            "enum": [
+              "test",
+              "mask"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "directionAnchor": {
+            "type": "string",
+            "enum": ["cyan", "purple"],
+            "description": "Layer used to locate the origin of the drag-direction arrow."
+          },
+          "directionReference": {
+            "type": ["object", "null"],
+            "properties": {
+              "origin": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {"type": "number", "minimum": 0, "maximum": 1}
+              },
+              "circleRadius": {"type": "number", "exclusiveMinimum": 0}
+            },
+            "description": "Measured relief center in normalized image coordinates and circle radius as a fraction of the shorter side."
+          },
+          "layers": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LayerState"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        },
+        "required": [
+          "collection",
+          "id",
+          "name",
+          "width",
+          "height",
+          "revision",
+          "saved",
+          "layers",
+          "links"
+        ]
+      },
+      "Analysis": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "layers": {
+            "type": "object"
+          },
+          "maskCase": {
+            "$ref": "#/components/schemas/CaseState"
+          },
+          "testDraft": {
+            "type": "string"
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "kind": {
+            "enum": [
+              "height",
+              "ames_height",
+              "relief_gray",
+              "ames_relief",
+              "height_palette",
+              "assignment_gray",
+              "photo",
+              "photo_pair",
+              "synthetic_single",
+              "synthetic_single_low_fp",
+              "synthetic_multilight"
+            ]
+          },
+          "detection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InputDetection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "route",
+          "width",
+          "height",
+          "layers",
+          "maskCase",
+          "testDraft",
+          "links"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ]
+      },
+      "InputDetection": {
+        "type": "object",
+        "required": [
+          "kind",
+          "kindLabel",
+          "confidence",
+          "reason",
+          "format",
+          "width",
+          "height",
+          "alternatives"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              null,
+              "height",
+              "ames_height",
+              "relief_gray",
+              "ames_relief",
+              "height_palette",
+              "assignment_gray",
+              "photo",
+              "synthetic_single",
+              "synthetic_multilight"
+            ]
+          },
+          "kindLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "raster",
+              "X3P",
+              "ZIP"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "label"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "height",
+                    "ames_height",
+                    "relief_gray",
+                    "ames_relief",
+                    "height_palette",
+                    "assignment_gray",
+                    "photo",
+                    "synthetic_single",
+                    "synthetic_multilight"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "NotFound": {
+        "description": "找不到案例、圖層或未儲存草稿",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "編輯版本衝突或名稱已被其他測試使用",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Invalid": {
+        "description": "資料格式、座標或 PNG 尺寸有誤",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

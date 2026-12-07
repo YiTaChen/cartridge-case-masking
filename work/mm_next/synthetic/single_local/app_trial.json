@@ -1,0 +1,18 @@
+{
+  "n": 100,
+  "positiveCount": 80,
+  "negativeCount": 20,
+  "primaryDice": 0.6387334395204907,
+  "trialDice": 0.6530391535476736,
+  "primaryGe90": 0,
+  "trialGe90": 1,
+  "primaryAnyFalse": 17,
+  "trialAnyFalse": 5,
+  "primaryFalse8": 15,
+  "trialFalse8": 5,
+  "pairedDiceCI95": [
+    -0.015518358695086984,
+    0.045298390928999344
+  ],
+  "scope": "獨立仿真盲測，單張 C，解析遮罩參照"
+}

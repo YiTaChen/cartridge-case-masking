@@ -1,0 +1,60 @@
+{
+  "epoch": 6,
+  "trained_specimens": 190,
+  "dev_specimens": 26,
+  "dev_class": {
+    "red": {
+      "utility": 0.9680785885829215,
+      "positive_dice": 0.9680785885829215,
+      "negative_hit_rate": 0.0,
+      "negative_relative_area": 0.0,
+      "policy": "blend",
+      "threshold": 0.44,
+      "smoothing": 0.8,
+      "component": 0
+    },
+    "cyan": {
+      "utility": 0.9277468803631547,
+      "positive_dice": 0.9277468803631547,
+      "negative_hit_rate": 0.0,
+      "negative_relative_area": 0.0,
+      "policy": "new",
+      "threshold": 0.74,
+      "smoothing": 0.8,
+      "component": 1
+    },
+    "green": {
+      "utility": 0.8134737414441776,
+      "positive_dice": 0.815675576306563,
+      "negative_hit_rate": 0.0,
+      "negative_relative_area": 0.01834862385321101,
+      "policy": "blend",
+      "threshold": 0.8,
+      "smoothing": 0.8,
+      "component": 1
+    },
+    "drag": {
+      "utility": 0.8159314823678006,
+      "positive_dice": 0.8159314823678006,
+      "negative_hit_rate": 0.0,
+      "negative_relative_area": 0.0,
+      "policy": "blend",
+      "threshold": 0.74,
+      "smoothing": 0.8,
+      "component": 0
+    },
+    "purple": {
+      "utility": 0.8579395477834573,
+      "positive_dice": 0.8579395477834573,
+      "negative_hit_rate": 0.0,
+      "negative_relative_area": 0.0,
+      "policy": "blend",
+      "threshold": 0.74,
+      "smoothing": 0.8,
+      "component": 1
+    }
+  },
+  "weighted_dev_utility": 0.8535633683401613,
+  "checkpoint_sha256": "341aca36802376fbd4e13212be3700e73103355730f9db3c7807ed443279dfdc",
+  "test_labels_used": false
+}

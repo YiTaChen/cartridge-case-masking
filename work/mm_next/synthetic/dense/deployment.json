@@ -1,0 +1,67 @@
+{
+  "layers": [
+    "cyan",
+    "purple"
+  ],
+  "selection_rule": "Dev-selected, blind paired mean Dice +1 pp or more with CI above zero, no increase in ≥8px negatives",
+  "freeze_sha256": "92f673499dfbf90ed0fc4c7a2628b0069e14199de310d6f5dd47710790a5cb71",
+  "blind_sha256": "dd777c094424ac8d869dece44b0cce4e006d1a131b755ba2a8ac22564eb9a4bb",
+  "weights_sha256": "aaf94b3d0a571c246d00f611414fe87daac212c624b7e8ed6fc1d5696762bc00",
+  "categories": {
+    "red": {
+      "promoted": false,
+      "dev_routed_to": "primary",
+      "paired_mean_dice_gain": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "negative_8px_count_primary": 0,
+      "negative_8px_count_candidate": 0
+    },
+    "cyan": {
+      "promoted": true,
+      "dev_routed_to": "dense",
+      "paired_mean_dice_gain": 0.01908965323807054,
+      "ci95": [
+        0.004663349156767754,
+        0.0343521797530784
+      ],
+      "negative_8px_count_primary": 1,
+      "negative_8px_count_candidate": 0
+    },
+    "green": {
+      "promoted": false,
+      "dev_routed_to": "dense",
+      "paired_mean_dice_gain": 0.033026517693410196,
+      "ci95": [
+        0.014482934380500462,
+        0.053252891752824875
+      ],
+      "negative_8px_count_primary": 0,
+      "negative_8px_count_candidate": 2
+    },
+    "drag": {
+      "promoted": false,
+      "dev_routed_to": "dense",
+      "paired_mean_dice_gain": 0.02192809535049509,
+      "ci95": [
+        -0.04354242508986804,
+        0.08542650026117052
+      ],
+      "negative_8px_count_primary": 0,
+      "negative_8px_count_candidate": 1
+    },
+    "purple": {
+      "promoted": true,
+      "dev_routed_to": "dense",
+      "paired_mean_dice_gain": 0.026956237262821023,
+      "ci95": [
+        0.0004118806287104061,
+        0.05372994305385833
+      ],
+      "negative_8px_count_primary": 1,
+      "negative_8px_count_candidate": 1
+    }
+  }
+}

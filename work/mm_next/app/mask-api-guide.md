@@ -1,0 +1,131 @@
+# 本機遮罩 API v1
+
+先啟動專案網頁服務，使用終端機顯示的本機位址。下例使用 `http://127.0.0.1:8770`。若啟動器顯示其他連接埠，請替換範例位址。API 與網頁共用已儲存的測試與遮罩。所有圖片、操作和結果都留在本機，來源為目前執行的專案資料夾。
+
+## 快速定位測試或遮罩
+
+```bash
+mask_api='http://127.0.0.1:8770/api/v1'
+curl --fail-with-body -sS "$mask_api"
+curl --fail-with-body -sS "$mask_api/cases?collection=test" | jq '.cases[] | {name,id,revision}'
+```
+
+- `collection=test` 是「上傳測試」下的資料，位於 `result/<測試名稱>/`。
+- `collection=mask` 是編輯器獨立儲存的遮罩。省略篩選時會同時列出兩類。
+- 單筆記錄的 `width`、`height` 是編輯用的原尺寸格網。內容包含 `revision`、各圖層的預測、目前版本、人工調整狀態和資產連結。使用 `layers.<layer>.current` 判斷目前有無該層，圖檔位址在 `links.masks.<layer>`。
+- 用清單回傳的 `id` 組路徑。名稱含空白或非 ASCII 字元時，對該路徑片段使用 URL 編碼。後續可使用回傳的連結。
+
+```bash
+mask_case_id='K299pF3'
+mask_case_path="$(jq -nr --arg id "$mask_case_id" '$id|@uri')"
+mask_case="$mask_api/cases/test/$mask_case_path"
+curl --fail-with-body -sS "$mask_case" | jq '{name,width,height,revision,layers,links}'
+```
+
+## 自動判斷圖種
+
+可先將原檔用 `application/octet-stream` 傳到 `POST /api/v1/detect`，讀取 `kind`、判斷理由、原尺寸與備選演算法。這一步只辨識圖種。若 `kind` 為 `null`，請從備選或已知的實際圖種手動指定。上傳至分析 API 時，省略 `kind` 或設成 `auto` 會使用相同判斷。配對照片請指定 `photo_pair`。
+
+## 上傳新圖並保存
+
+下例使用單張環光照片。側光可用 `light=side`，照明來源未知可用 `light=unknown`。上傳內容為原始檔案位元組，單檔上限 35 MiB。
+
+```bash
+mask_input='./K299pF3.png'
+mask_name='K299pF3'
+mask_upload_name="$(jq -nr --arg name "$(basename "$mask_input")" '$name|@uri')"
+curl --fail-with-body -sS \
+  -H 'Content-Type: application/octet-stream' \
+  --data-binary "@$mask_input" \
+  "$mask_api/analyze?kind=photo&light=ring&name=$mask_upload_name" \
+  > mask-analysis.json
+
+mask_test_token="$(jq -er '.testDraft' mask-analysis.json)"
+jq -n --arg name "$mask_name" --arg token "$mask_test_token" '{name:$name,token:$token}' |
+  curl --fail-with-body -sS -H 'Content-Type: application/json' \
+    --data-binary @- "$mask_api/cases/test"
+```
+
+保存後可由 `cases/test/{id}` 或網頁「已儲存的測試」重開。同名且屬於不同測試時，API 回傳 409 並保留既有資料。若尚未儲存的暫存已過期，重新上傳即可取得新代號。
+
+要開始編輯現有來源，可以對 `POST /api/v1/cases/import` 傳送 `{"source":"gray","viewId":"K299pF3"}`，或將來源設成 `external` 並提供外部檢視 ID。使用匯入回傳的連結，其中的 `?draft=...` 需留在暫存記錄的請求上。
+
+## 讀取原圖與指定圖層
+
+| 路徑，接在單筆記錄 URL 後 | PNG 內容 |
+| --- | --- |
+| `/image` | 供編輯的原尺寸對位圖 |
+| `/overlay?version=current` | 目前的全部遮罩疊圖 |
+| `/overlay?version=predicted` | 原始預測疊圖 |
+| `/masks/{layer}?version=current` | 目前的單層二值遮罩 |
+| `/masks/{layer}?version=predicted` | 原始預測的單層遮罩 |
+| `/masks/{layer}?version=edited` | 人工調整的單層遮罩 |
+
+未指定版本時，預設讀取 `current`。已保存的案例可用 `links.download` 下載 ZIP。對獨立遮罩下載，可加 `version=edited` 與 `split=train|valid|test|unassigned`。找不到指定圖層或該版本時回傳 404。查閱局部可加 `box=left,top,right,bottom`。例如 `box=16,24,144,152` 會回傳 128 × 128 的裁切圖。所有座標仍以完整影像格網表示，左上是 `(0,0)`，右和下邊界採不包含該座標的半開區間。若讀取裁切圖後選取一個位置，要加回裁切左上座標才能寫入完整圖。
+
+```bash
+curl --fail-with-body -sS --get "$mask_case/overlay" \
+  --data-urlencode 'version=current' \
+  --data-urlencode 'box=16,24,144,152' \
+  -o mask-crop.png
+```
+
+| layer | 圖層 |
+| --- | --- |
+| `red` | 槍機端面壓痕、端面分析環帶或端面粗區，依模型而定 |
+| `cyan` | 擊針壓痕或擊針粗區，依模型而定 |
+| `green` | 擊針孔剪切痕 |
+| `drag` | 擊針拖痕 |
+| `purple` | 獨立擊針剪切痕 |
+
+## 預覽後再提交
+
+向 `POST {case}/operations` 提交目前 `revision` 和依序套用的操作陣列。可將一組相關操作放在同一請求，包含還原展開後最多 64 筆操作。範例座標只用於示範。
+
+```bash
+mask_revision="$(curl --fail-with-body -sS "$mask_case" | jq -er '.revision')"
+
+jq -n --argjson rev "$mask_revision" '{
+  revision:$rev,
+  dryRun:true,
+  operations:[
+    {layer:"green",op:"add",shape:{type:"stroke",points:[[20,24],[40,32]],width:5}},
+    {layer:"green",op:"remove",shape:{type:"circle",center:[25,27],radius:2}}
+  ]
+}' > mask-operations.json
+
+curl --fail-with-body -sS -H 'Content-Type: application/json' \
+  --data-binary @mask-operations.json "$mask_case/operations" | jq
+
+jq '.preview="overlay"' mask-operations.json |
+  curl --fail-with-body -sS -H 'Content-Type: application/json' \
+    --data-binary @- "$mask_case/operations?box=12,16,48,42" \
+    -o mask-preview.png
+```
+
+`dryRun:true` 只計算變更，回傳的 JSON 包含 `baseRevision`、`revision`、`committed` 和圖層統計。可用 `addedPixels`、`removedPixels` 和 `bbox` 檢查實際變更。當沒有淨變更時，`committed` 為 `false`。加入 `preview` 時，會改回傳 PNG。其值可為 `overlay` 或一個圖層代號。確認後把 `dryRun` 設為 `false` 送出同一組操作。若回傳 409，重新讀取該筆資料和版本，再以新狀態重做預覽。
+
+```bash
+jq '.dryRun=false | del(.preview)' mask-operations.json |
+  curl --fail-with-body -sS -H 'Content-Type: application/json' \
+    --data-binary @- "$mask_case/operations" | jq
+```
+
+| 幾何 | shape 內容 |
+| --- | --- |
+| 矩形 | `{"type":"rectangle","bounds":[left,top,right,bottom]}` |
+| 圓形 | `{"type":"circle","center":[x,y],"radius":r}` |
+| 筆刷線 | `{"type":"stroke","points":[[x,y],[x,y]],"width":n}` |
+| 多邊形 | `{"type":"polygon","points":[[x,y],[x,y],[x,y]]}` |
+
+`add` 合併區域，`remove` 擦除區域，`replace` 用新區域取代整層。這三種操作請提供一個 `shape` 或 `pngBase64`。矩形採相同的半開邊界，筆刷兩端為圓頭並沿圖界裁切。多邊形包含邊界。筆刷線和多邊形各最多 512 個點。用 `pngBase64` 可提供與原圖同尺寸的二值 PNG，欄位值為 Base64 本體。白色為選取像素，背景為黑色。用 `{"layer":"green","op":"reset"}` 可還原單層，用 `{"layer":"all","op":"reset"}` 可還原全部圖層。還原也是一次版本化寫入。
+
+## 錯誤與結果
+
+| HTTP 狀態 | 處理方式 |
+| --- | --- |
+| 404 | 確認檢體、圖層或版本。暫存過期時重新上傳或匯入。 |
+| 409 | 更新讀取的版本再預覽，或用另一個測試名稱。 |
+| 422 | 檢查圖層、座標、請求格式與 PNG 尺寸。 |
+
+使用 `links.download` 取得 ZIP，測試原檔包含在 ZIP 內。完整疊圖使用 `links.overlay`。機器可讀規格位於 `GET /api/v1/openapi.json`。

@@ -1,0 +1,120 @@
+{
+  "coefficients": {
+    "ring": {
+      "models": [
+        [
+          {
+            "median": 0.34339955358203156
+          },
+          {
+            "median": -0.00048199497368983657
+          },
+          {
+            "median": 0.07286996125984047
+          }
+        ],
+        [
+          {
+            "median": -0.2714852916150079
+          },
+          {
+            "median": 0.3285935949482237
+          },
+          {
+            "median": -2.103566415598589
+          }
+        ]
+      ],
+      "mode": "median",
+      "rot_feature": 2
+    },
+    "side": {
+      "models": [
+        [
+          {
+            "median": 0.04293174210329198
+          },
+          {
+            "median": -0.2264870858031145
+          },
+          {
+            "median": 1.1153208370226366
+          }
+        ],
+        [
+          {
+            "median": 4.587372067019492
+          },
+          {
+            "median": -0.18955215864509722
+          },
+          {
+            "center": [
+              0.531631205206458,
+              0.21379812320803898,
+              0.3224031925201416,
+              0.060761759555642135,
+              0.1526531843733475
+            ],
+            "scale": [
+              0.039416009879737784,
+              0.034556716591106755,
+              0.08422678040795194,
+              0.027028862892933242,
+              0.078887187490147
+            ],
+            "beta": [
+              -5.847440344859728,
+              -1.5234746345765846,
+              0.08682550432463276,
+              -0.10903330768188584,
+              0.034547933780049986,
+              0.575395650856467
+            ]
+          }
+        ]
+      ],
+      "mode": "ridge_rot",
+      "rot_feature": 0
+    }
+  },
+  "input_ids": [
+    "photo-NIST-CWRBF0001",
+    "photo-NIST-CWRBF0004",
+    "photo-NIST-CWRBF0005",
+    "photo-NIST-CWRBF0007",
+    "photo-NIST-CWRBF0075",
+    "photo-NIST-CWRBF0225",
+    "photo-NIST-CWRBF0375",
+    "photo-NIST-CWRBF0525",
+    "photo-NIST-CWRBF0675",
+    "photo-NIST-CWRBF0825",
+    "photo-NIST-CWRBF0975",
+    "photo-NIST-CWRBF1100",
+    "photo-NIST-CWRBF1250",
+    "photo-NIST-CWRBF1400",
+    "photo-NIST-CWRBF1550",
+    "photo-NIST-CWRBF1700",
+    "photo-NIST-CWRBF1850",
+    "photo-NIST-CWRBF2000",
+    "photo-NIST-CWSBF0001",
+    "photo-NIST-CWSBF0005",
+    "photo-NIST-CWSBF0007",
+    "photo-NIST-CWSBF0075",
+    "photo-NIST-CWSBF0225",
+    "photo-NIST-CWSBF0375",
+    "photo-NIST-CWSBF0525",
+    "photo-NIST-CWSBF0675",
+    "photo-NIST-CWSBF0825",
+    "photo-NIST-CWSBF0975",
+    "photo-NIST-CWSBF1100",
+    "photo-NIST-CWSBF1250",
+    "photo-NIST-CWSBF1400",
+    "photo-NIST-CWSBF1550",
+    "photo-NIST-CWSBF1700",
+    "photo-NIST-CWSBF1850",
+    "photo-NIST-CWSBF2000"
+  ],
+  "feature_frame_min_side": 224,
+  "units": "pixels on analysis frame"
+}

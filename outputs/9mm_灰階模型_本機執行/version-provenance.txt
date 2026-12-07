@@ -1,0 +1,7 @@
+Browser runtime is ONNX Runtime Web v1.31.1, MIT License.
+The unmodified wasm-only JavaScript loader and its matching Emscripten JavaScript/WASM were extracted from the onnxruntime-web 1.31.1 npm registry tarball.
+Tarball SHA-512 integrity (npm registry): sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==
+Source package: https://www.npmjs.com/package/onnxruntime-web/v/1.31.1
+OFFLINE transport wraps the exact bytes in a local classic script.
+ORT LICENSE and ThirdPartyNotices are from the publisher's same-version 1.31.1 wheel; that wheel is not bundled, installed or executed.
+The source implementation used for checking separable bilinear filter coefficients is Pillow; see Pillow-LICENSE.txt.

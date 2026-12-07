@@ -1,0 +1,4 @@
+/outputs/9mm_灰階模型_本機執行/ort-*.js linguist-vendored
+/outputs/9mm_灰階模型_本機執行/ort.wasm.min.js linguist-vendored
+/outputs/9mm_灰階模型_本機執行/learned-*.js linguist-generated
+/outputs/9mm_灰階模型試驗比較.html linguist-generated

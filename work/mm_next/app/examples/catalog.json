@@ -1,0 +1,54 @@
+[
+  {
+    "label": "Ames 原生 X3P",
+    "kind": "ames_height",
+    "file": "ames-k030ik2.x3p",
+    "credit": "Ames I K030iK2 · Iowa State University / CSAFE",
+    "sha256": "8d3f1ceb5a834547b4b635dbac87c81cca64586faf1ca8f3a35589a19c433fce"
+  },
+  {
+    "label": "Ames 灰階浮雕",
+    "kind": "ames_relief",
+    "file": "ames-k030ik2.png",
+    "credit": "Ames I K030iK2 · Iowa State University / CSAFE",
+    "sha256": "18f9f62161265c7672bafdf7e6e8b758aaa755e8eeacea026282757d3e82b883"
+  },
+  {
+    "label": "反射照片 · 環光",
+    "kind": "photo",
+    "file": "cwrbf0005.png",
+    "light": "ring",
+    "credit": "Cary Persistence CWCC0005 · NIST Ballistics Toolmark Research Database",
+    "sha256": "73dcc6353e1c3279b3b1f11668008b90476dfbd98e4c52d5b41f30e8d5e026e1"
+  },
+  {
+    "label": "反射照片 · 同枚環光／側光",
+    "kind": "photo_pair",
+    "file": "cwsbf0005.png",
+    "partner": "cwrbf0005.png",
+    "credit": "Cary Persistence CWCC0005 · NIST Ballistics Toolmark Research Database",
+    "sha256": "50f5c7b3642bdbc7683c8467a3b5af3bc911f7c730cead7ee88d81379f3c47c2",
+    "partner_sha256": "73dcc6353e1c3279b3b1f11668008b90476dfbd98e4c52d5b41f30e8d5e026e1"
+  },
+  {
+    "label": "受控仿真 · 單張",
+    "kind": "synthetic_single",
+    "file": "synx-9000.png",
+    "credit": "SYNX-9000 · 本專案受控仿真",
+    "sha256": "785a6cb1c6e10b1b73305cc4dfd34fb0e129394dd6a00268e54387138725ecba"
+  },
+  {
+    "label": "仿真單張 · 低誤報藍色（試驗）",
+    "kind": "synthetic_single_low_fp",
+    "file": "single-53011.png",
+    "credit": "SINGLE-53011 · 受控仿真盲測陰性範例",
+    "sha256": "16a92061b0e1180918757498b013fc6c49108797a084cd2523e74ce3734feb80"
+  },
+  {
+    "label": "受控仿真 · 六光 ZIP",
+    "kind": "synthetic_multilight",
+    "file": "synx-9000-six.zip",
+    "credit": "SYNX-9000 · 本專案受控仿真",
+    "sha256": "509f3d3803ed870f7078b430c71d1d95ecf17e631c1ee13ca8187260a08887ac"
+  }
+]

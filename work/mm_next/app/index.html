@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title data-i18n>9 mm 跨圖種遮罩｜第二版</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/mask-editor.css">
+  <script src="/i18n.js" defer></script>
+  <script src="/i18n-ui.js" defer></script>
+  <script src="/i18n-service.js" defer></script>
+  <script src="/i18n-viewer.js" defer></script>
+  <script src="/i18n-workspaces.js" defer></script>
+  <script src="/i18n-library.js" defer></script>
+  <script src="/mask-editor.js" defer></script>
+  <script src="/viewer.js" defer></script>
+  <script src="/mask-workspace.js" defer></script>
+  <script src="/test-workspace.js" defer></script>
+  <script src="/library.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#workspace" data-i18n>跳至工作區</a>
+<div class="app-shell">
+  <header class="workspace-header">
+    <h1>
+      <span class="workspace-title" data-view="library" data-i18n>檢體庫</span>
+      <span class="workspace-title" data-view="analysis" data-i18n>分析新檔案</span>
+      <span class="workspace-title" data-view="test" data-i18n>上傳測試</span>
+      <span class="workspace-title" data-view="edit" data-i18n>編輯與已儲存遮罩</span>
+    </h1>
+    <div class="language-switch" role="group" aria-label="語言" data-i18n-aria-label="語言">
+      <button type="button" data-language="zh-Hant" lang="zh-Hant" aria-pressed="true">中文</button>
+      <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
+      <button type="button" data-language="fr-CA" lang="fr-CA" aria-pressed="false">Français</button>
+    </div>
+  </header>
+  <aside class="app-sidebar">
+    <div class="app-brand">
+      <span class="app-mark" aria-hidden="true"></span>
+      <div><span class="app-name" data-i18n>9 mm 跨圖種遮罩</span><span class="app-version" data-i18n>第二版</span></div>
+    </div>
+    <nav class="mode-switch" aria-label="工作模式" data-i18n-aria-label="工作模式">
+      <button type="button" id="library-mode" aria-controls="library-panel" aria-pressed="true"><span class="nav-icon nav-icon-library" aria-hidden="true"></span><span data-i18n>檢視已有檔案</span></button>
+      <button type="button" id="analysis-mode" aria-controls="analysis-panel" aria-pressed="false"><span class="nav-icon nav-icon-analysis" aria-hidden="true"></span><span data-i18n>分析新檔案</span></button>
+      <button type="button" id="test-mode" aria-controls="analysis-panel" aria-pressed="false"><span class="nav-icon nav-icon-test" aria-hidden="true"></span><span data-i18n>上傳測試</span></button>
+      <button type="button" id="mask-mode" aria-controls="mask-workspace" aria-pressed="false"><span class="nav-icon nav-icon-mask" aria-hidden="true"></span><span data-i18n>編輯與已儲存遮罩</span></button>
+      <!-- external-review-link -->
+    </nav>
+  </aside>
+<main id="workspace" class="workspace" tabindex="-1">
+  <section id="library-panel" aria-label="檢視已有檔案" data-i18n-aria-label="檢視已有檔案">
+    <div class="panel library-query">
+      <div class="library-primary">
+        <label><span data-i18n>資料群組</span><select id="library-group" disabled></select></label>
+        <label><span data-i18n>檔案／檢體</span><select id="library-case" disabled></select></label>
+        <label><span data-i18n>搜尋全部檢體</span><span class="specimen-search"><input id="library-search" type="search" placeholder="輸入完整或部分編號" data-i18n-placeholder="輸入完整或部分編號" disabled></span></label>
+      </div>
+      <div class="library-query-meta">
+        <label class="library-review"><input type="checkbox" id="library-unreferenced" disabled><span data-i18n>只看未標但有預測</span></label>
+        <p id="library-status" class="notice" role="status">正在載入檔案清單…</p>
+        <button id="library-retry" class="secondary" type="button" data-i18n hidden>重新載入清單</button>
+      </div>
+    </div>
+    <div id="library-detail" class="panel library-review-panel" hidden>
+      <h2 data-i18n>影像對照</h2>
+      <div class="library-filters">
+        <label><span data-i18n>影像來源／圖種</span><select id="library-view"></select></label>
+        <fieldset class="mask-checks" id="library-layer"><legend data-i18n>顯示遮罩</legend></fieldset>
+      </div>
+      <p id="library-note" class="scope" hidden></p>
+      <div id="library-legend" class="mask-legend" aria-label="遮罩圖例" hidden></div>
+      <div id="library-cards" class="comparison-grid" role="region" tabindex="0" aria-label="原圖、人工標記與程式預測" data-i18n-aria-label="原圖、人工標記與程式預測"></div>
+      <details id="library-other" class="comparison-more" hidden>
+        <summary data-i18n>其他參照與歷史結果</summary>
+        <button id="library-wider-view" class="secondary" type="button" data-i18n hidden>查看同一原圖的現行模型預測</button>
+        <div id="library-other-cards" class="other-cards"></div>
+      </details>
+    </div>
+  </section>
+  <div id="analysis-panel" hidden>
+  <section class="panel analysis-entry" aria-label="輸入與分析" data-i18n-aria-label="輸入與分析">
+    <form id="form">
+      <div class="analysis-setup">
+        <div class="analysis-input">
+          <h2 id="test-heading" data-i18n>影像與量測檔案</h2>
+          <div class="upload-fields">
+        <label id="test-drop" class="file-drop">
+          <input type="file" id="image" name="image" required aria-labelledby="file-label" aria-describedby="image-hint"
+            accept=".png,.jpg,.jpeg,.tiff,.tif,.webp,.bmp,.x3p,.zip">
+          <span class="file-drop-icon" aria-hidden="true"></span>
+          <span class="file-drop-title" id="file-label">輸入檔案</span>
+          <span class="file-drop-hint" id="image-hint"><span data-i18n>拖曳檔案到這裡，或</span><strong data-i18n>點選上傳</strong></span>
+          <span class="file-drop-name" id="image-selection" hidden></span>
+          <span class="file-drop-error" id="image-drop-error" role="status"></span>
+        </label>
+        <label id="partner-box" class="file-drop" hidden>
+          <input type="file" id="partner" aria-labelledby="partner-label" aria-describedby="partner-hint"
+            accept=".png,.jpg,.jpeg,.tiff,.tif,.webp,.bmp">
+          <span class="file-drop-icon" aria-hidden="true"></span>
+          <span class="file-drop-title" id="partner-label" data-i18n>對應的環光照片</span>
+          <span class="file-drop-hint" id="partner-hint"><span data-i18n>拖曳照片到這裡，或</span><strong data-i18n>點選上傳</strong></span>
+          <span class="file-drop-name" id="partner-selection" hidden></span>
+          <span class="file-drop-error" id="partner-drop-error" role="status"></span>
+        </label>
+          </div>
+          <div id="kind-detection" class="kind-detection" hidden>
+            <div role="status" aria-live="polite">
+              <p id="kind-detection-summary"></p>
+              <p id="kind-detection-reason" class="route-help" hidden></p>
+            </div>
+            <div id="kind-detection-actions" class="kind-detection-actions" hidden></div>
+          </div>
+        </div>
+        <div class="analysis-options">
+          <h2 data-i18n>分析設定</h2>
+          <div id="test-fields" class="test-fields" hidden>
+            <label><span data-i18n>測試名稱</span>
+              <input id="test-name" type="text" maxlength="80" placeholder="選擇檔案後帶入名稱" data-i18n-placeholder="選擇檔案後帶入名稱" aria-describedby="test-name-help">
+            </label>
+            <p id="test-name-help" data-i18n>名稱可修改，儲存時會作為 result 下的資料夾名稱。</p>
+          </div>
+          <div class="analysis-routes">
+            <label><span data-i18n>圖種</span>
+              <select id="kind" name="kind" aria-describedby="kind-detection-summary">
+                <option value="auto" data-i18n>自動判斷圖種</option>
+                <option value="assignment_gray" data-i18n>作業灰階圖</option>
+                <option value="height" data-i18n>原生 X3P · 通用</option>
+                <option value="ames_height" data-i18n>Ames 樣式 · 原生 X3P</option>
+                <option value="relief_gray" data-i18n>一般灰階浮雕</option>
+                <option value="ames_relief" data-i18n>Ames 樣式灰階浮雕</option>
+                <option value="height_palette" data-i18n>高度偽彩顯示圖</option>
+                <option value="photo" data-i18n>反射顯微實拍 · 單張</option>
+                <option value="photo_pair" data-i18n>反射顯微實拍 · 同枚環光與側光</option>
+                <option value="synthetic_single" data-i18n>仿真圖樣 · 單張</option>
+                <option value="synthetic_single_low_fp" data-i18n>仿真單張 · 低誤報藍色（試驗）</option>
+                <option value="synthetic_multilight" data-i18n>仿真圖樣 · 已配準六光 ZIP</option>
+              </select>
+            </label>
+            <label id="light-box" hidden><span data-i18n>照明</span>
+              <select id="light" name="light">
+                <option value="unknown" data-i18n>未提供</option><option value="ring" data-i18n>環光</option><option value="side" data-i18n>側光</option>
+              </select>
+            </label>
+            <label id="ames-red-box" hidden><span data-i18n>紅色定義</span>
+              <select id="ames-red" name="red">
+                <option value="official" data-i18n>官方端面分析環帶</option>
+                <option value="local" data-i18n>局部槍機端面 · 研究候選</option>
+              </select>
+            </label>
+          </div>
+          <p class="route-help" id="route-help"></p>
+          <p class="route-help" id="red-help" data-i18n hidden>局部紅以原 JPEG 人工標註配準後的遮罩為參照。保留組只有 1 枚可評陽性。</p>
+          <div class="upload-actions"><button id="submit">執行比較</button></div>
+        </div>
+      </div>
+      <p id="status" class="notice" role="status" aria-live="polite"></p>
+    </form>
+    <div id="sample-box" class="samples toolbar" hidden>
+      <label><span data-i18n>載入隨附範例</span><select id="sample"></select></label>
+      <button id="sample-run" class="secondary" type="button" data-i18n>執行範例</button>
+    </div>
+  </section>
+  <section class="panel" id="results" hidden aria-labelledby="result-heading">
+    <div class="result-title">
+      <div><h2 id="result-heading" data-i18n>遮罩結果</h2><p id="result-route"></p><p id="result-credit" hidden></p></div>
+      <div class="mask-result-actions">
+        <button id="test-save" type="button" hidden disabled>儲存測試結果</button>
+        <button id="edit-predicted" type="button" class="secondary" data-i18n hidden>調整預測遮罩</button>
+        <a id="download" download="9mm-masks-v2.zip" data-i18n>下載分析結果 ZIP</a>
+      </div>
+    </div>
+    <p id="test-save-status" class="notice" role="status" hidden></p>
+    <div class="results-tools">
+      <fieldset class="mask-checks" id="layer"><legend data-i18n>顯示遮罩</legend></fieldset>
+      <div id="analysis-legend" class="mask-legend" aria-label="遮罩圖例" hidden></div>
+    </div>
+    <p id="scope" class="scope"></p>
+    <p id="layer-warning" class="layer-warning" role="status" hidden></p>
+    <p id="blue-trial" class="scope" hidden></p>
+    <div id="cards" class="comparison-grid" role="region" tabindex="0" aria-label="原圖、人工標記與程式預測" data-i18n-aria-label="原圖、人工標記與程式預測"></div>
+    <p id="verdict" class="notice"></p>
+    <details id="analysis-other" class="comparison-more">
+      <summary data-i18n>查看其他分析方法</summary>
+      <div id="analysis-other-cards" class="other-cards"></div>
+    </details>
+  </section>
+  <section id="test-history" class="panel" aria-labelledby="test-history-title" hidden>
+    <h2 id="test-history-title" data-i18n>已儲存的測試</h2>
+    <div class="toolbar test-history-toolbar">
+      <label><span data-i18n>測試檔案</span>
+        <select id="test-saved-case" disabled><option value="" data-i18n>尚無已儲存的測試</option></select>
+      </label>
+      <button id="test-open-saved" type="button" class="secondary" data-i18n disabled>開啟測試</button>
+    </div>
+    <p id="test-saved-status" class="notice" role="status"></p>
+    <div id="test-saved-preview" class="test-saved-preview" hidden></div>
+  </section>
+  </div>
+  <section id="mask-workspace" aria-label="編輯與已儲存遮罩" data-i18n-aria-label="編輯與已儲存遮罩" hidden>
+    <div class="panel mask-picker">
+      <a id="back-to-test" class="test-back" data-i18n hidden>返回測試結果</a>
+      <div class="toolbar mask-picker-controls">
+        <label><span data-i18n>已儲存檢體</span><select id="saved-mask-case" disabled><option value="" data-i18n>尚無已儲存檢體</option></select></label>
+        <button id="open-saved-mask" type="button" class="secondary" data-i18n disabled>開啟檢體</button>
+      </div>
+      <p id="mask-session-status" class="notice" role="status"></p>
+    </div>
+    <div id="mask-editor-host"></div>
+    <div id="mask-export" class="panel toolbar mask-export" hidden>
+      <label><span data-i18n>COCO 匯出資料夾</span>
+        <select id="export-mask-split">
+          <option value="unassigned" data-i18n>未分組</option>
+          <option value="train" data-i18n>train · 訓練</option>
+          <option value="valid" data-i18n>valid · 驗證</option>
+          <option value="test" data-i18n>test · 測試</option>
+        </select>
+      </label>
+      <a id="export-predicted-mask" download data-i18n>下載預測 COCO ZIP</a>
+      <a id="export-edited-mask" download data-i18n>下載調整後 COCO ZIP</a>
+    </div>
+  </section>
+</main>
+</div>
+</body>
+</html>

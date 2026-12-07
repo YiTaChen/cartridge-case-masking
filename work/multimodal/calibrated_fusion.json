@@ -1,0 +1,158 @@
+{
+  "height|height|red|Iowa State Ames I, CSAFE|ames-annular-roi": {
+    "method": "source_only",
+    "development_n": 40,
+    "group_n": 5,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.732995197995076,
+      "confirmed_only": 0.732995197995076,
+      "local_extend": 0.732995197995076,
+      "boundary_blend": 0.732995197995076,
+      "source_only": 0.732995197995076
+    },
+    "decision": "development-locked"
+  },
+  "relief|relief|red|Iowa State Ames I|ames-annular-roi": {
+    "method": "source_only",
+    "development_n": 40,
+    "group_n": 5,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.9514626100752793,
+      "confirmed_only": 0.9514626100752793,
+      "local_extend": 0.9514626100752793,
+      "boundary_blend": 0.9514626100752793,
+      "source_only": 0.9514626100752793
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_single|red|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 14,
+    "group_n": 14,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.942207313006163,
+      "confirmed_only": 0.942207313006163,
+      "local_extend": 0.942207313006163,
+      "boundary_blend": 0.942207313006163,
+      "source_only": 0.942207313006163
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_single|cyan|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 13,
+    "group_n": 13,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.7627786648163952,
+      "confirmed_only": 0.7627786648163952,
+      "local_extend": 0.7627786648163952,
+      "boundary_blend": 0.7627786648163952,
+      "source_only": 0.7627786648163952
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_single|green|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 14,
+    "group_n": 14,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.715228640759126,
+      "confirmed_only": 0.715228640759126,
+      "local_extend": 0.715228640759126,
+      "boundary_blend": 0.715228640759126,
+      "source_only": 0.715228640759126
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_single|drag|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 11,
+    "group_n": 11,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.43480649117205467,
+      "confirmed_only": 0.43480649117205467,
+      "local_extend": 0.43480649117205467,
+      "boundary_blend": 0.43480649117205467,
+      "source_only": 0.43480649117205467
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_multilight|red|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 14,
+    "group_n": 14,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.9645589558189527,
+      "confirmed_only": 0.9645589558189527,
+      "local_extend": 0.9645589558189527,
+      "boundary_blend": 0.9645589558189527,
+      "source_only": 0.9645589558189527
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_multilight|cyan|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 13,
+    "group_n": 13,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.8565567024442319,
+      "confirmed_only": 0.8565567024442319,
+      "local_extend": 0.8565567024442319,
+      "boundary_blend": 0.8565567024442319,
+      "source_only": 0.8565567024442319
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_multilight|green|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 14,
+    "group_n": 14,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.7891299389305187,
+      "confirmed_only": 0.7891299389305187,
+      "local_extend": 0.7891299389305187,
+      "boundary_blend": 0.7891299389305187,
+      "source_only": 0.7891299389305187
+    },
+    "decision": "development-locked"
+  },
+  "synthetic|synthetic_multilight|drag|Controlled analytical surface simulation|synthetic-analytical-regions": {
+    "method": "source_only",
+    "development_n": 11,
+    "group_n": 11,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.817136496740455,
+      "confirmed_only": 0.817136496740455,
+      "local_extend": 0.817136496740455,
+      "boundary_blend": 0.817136496740455,
+      "source_only": 0.817136496740455
+    },
+    "decision": "development-locked"
+  },
+  "photo|photo|red|NIST Ballistics Toolmark Research Database, Cary Persistence|dundee-breech-roi": {
+    "method": "edge_consensus",
+    "development_n": 18,
+    "group_n": 1,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.9297844452699281,
+      "confirmed_only": 0.9250541123898472,
+      "local_extend": 0.9297840760745875,
+      "boundary_blend": 0.9292709559015782,
+      "source_only": 0.9296538448209705
+    },
+    "decision": "limited-development-default"
+  },
+  "photo|photo|cyan|NIST Ballistics Toolmark Research Database, Cary Persistence|dundee-pin-roi": {
+    "method": "edge_consensus",
+    "development_n": 18,
+    "group_n": 1,
+    "positive_or_empty_balanced_per_item": {
+      "edge_consensus": 0.8726246257580951,
+      "confirmed_only": 0.8726246257580951,
+      "local_extend": 0.8726246257580951,
+      "boundary_blend": 0.8726246257580951,
+      "source_only": 0.8726246257580951
+    },
+    "decision": "limited-development-default"
+  }
+}

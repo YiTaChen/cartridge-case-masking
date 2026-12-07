@@ -1,0 +1,13 @@
+{
+  "checkpoint_sha256": "d7380d46a2e0160163bc37696fbfca66c82df4946884c2c9dd2c7775bf541dfa",
+  "config": {
+    "presence": 0.0,
+    "pixel": 0.45,
+    "blur": 0.65,
+    "component": "grow",
+    "minimum": 35,
+    "flip_average": false,
+    "prior_fraction": 0.6,
+    "new_reference": 0.45
+  }
+}

@@ -1,0 +1,2 @@
+# Compatibility entry point for the operator guide.
+-r ../../requirements.txt
