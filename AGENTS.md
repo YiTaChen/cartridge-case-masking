@@ -4,10 +4,10 @@ Use the local API to analyze user-supplied 9 mm cartridge case images, review an
 
 ## Install and start
 
-The GitHub repository is private. Clone it with a GitHub account that already has read access. If authentication is missing, use the account sign-in flow and keep credentials out of logs. Use Python 3.11 or 3.12, Node.js 22 or later, and Chrome or Chromium on macOS or Linux. Chrome runs headless when an analysis route needs it. See the [installation guide](README.md#installation-and-quick-start) for prerequisite installation and nonstandard Chrome executable paths.
+Clone the public GitHub repository over HTTPS. Use Python 3.11 or 3.12, Node.js 22 or later, and Chrome or Chromium on macOS or Linux. Chrome runs headless when an analysis route needs it. See the [installation guide](README.md#installation-and-quick-start) for prerequisite installation and nonstandard Chrome executable paths.
 
 ```sh
-gh repo clone YiTaChen/cartridge-case-masking -- --depth 1
+git clone --depth 1 https://github.com/YiTaChen/cartridge-case-masking.git
 cd cartridge-case-masking
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt

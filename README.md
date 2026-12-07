@@ -25,13 +25,12 @@ brew install --cask google-chrome
 
 ### 2. Get a copy of the repository
 
-Sign in to GitHub with an account that has access to this private repository. Open the repository, select **Code → Download ZIP**, extract the archive, and open a terminal in the extracted folder that contains `requirements.txt`. [Repository](https://github.com/YiTaChen/cartridge-case-masking) · [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
+Open the public repository, select **Code → Download ZIP**, extract the archive, and open a terminal in the extracted folder that contains `requirements.txt`. [Repository](https://github.com/YiTaChen/cartridge-case-masking) · [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
 
-For a terminal-based checkout, install GitHub CLI and run the following commands. Skip the login command if you are already signed in. [GitHub CLI](https://cli.github.com/)
+You can also use Git to clone the public repository over HTTPS.
 
 ```sh
-gh auth login
-gh repo clone YiTaChen/cartridge-case-masking -- --depth 1
+git clone --depth 1 https://github.com/YiTaChen/cartridge-case-masking.git
 cd cartridge-case-masking
 ```
 
@@ -138,6 +137,6 @@ The original workbench source code and documentation are available under the [MI
 
 ## AI agent integration
 
-An AI agent with read access to this repository can clone it, install the dependencies, and run a local workbench without opening the web interface. The lifecycle CLI returns the server URL and can stop the instance the agent started. The `/api/v1` endpoints let the agent detect the input type, generate masks, inspect or preview and commit corrections, save and reopen cases, and download original uploads or COCO exports. [AI agent guide and runnable example](AGENTS.md) · [OpenAPI specification](work/mm_next/app/mask-api-openapi.json)
+An AI agent can clone the public repository, install the dependencies, and run a local workbench without opening the web interface. The lifecycle CLI returns the server URL and can stop the instance the agent started. The `/api/v1` endpoints let the agent detect the input type, generate masks, inspect or preview and commit corrections, save and reopen cases, and download original uploads or COCO exports. [AI agent guide and runnable example](AGENTS.md) · [OpenAPI specification](work/mm_next/app/mask-api-openapi.json)
 
 > Clone this repository and follow `AGENTS.md`. Generate masks for the 9 mm images I provide, save each result, report the saved locations and layers that need review, and stop the workbench when finished.
