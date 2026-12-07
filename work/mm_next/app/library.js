@@ -110,32 +110,43 @@
     if (other.open) for (const paint of pendingOther.splice(0)) paint();
   });
 
-  function setMode(mode, updateUrl = true) {
+  const workspaces = {
+    library: ["library-mode", "library-panel"],
+    upload: ["analysis-mode", "analysis-panel"],
+    saved: ["mask-mode", "mask-workspace"]
+  };
+  const savedParams = ["testCase", "savedMask", "editTest", "editGray", "editView", "editLayer"];
+
+  function setMode(mode, {updateUrl = true, selection = {}} = {}) {
     libraryMode = mode === "library";
-    const testing = mode === "test";
-    el("library-mode").setAttribute("aria-pressed", String(libraryMode));
-    el("analysis-mode").setAttribute("aria-pressed", String(mode === "analyze"));
-    el("test-mode").setAttribute("aria-pressed", String(testing));
-    el("library-panel").hidden = !libraryMode;
-    el("analysis-panel").hidden = mode !== "analyze" && !testing;
-    for (const id of ["test-fields", "test-history"]) {
-      el(id).hidden = !testing;
+    for (const [name, [button, panel]] of Object.entries(workspaces)) {
+      const visible = mode === name;
+      el(button).setAttribute("aria-pressed", String(visible));
+      el(panel).hidden = !visible;
     }
-    window.TestWorkspace?.setTesting(testing);
     if (updateUrl) {
       const url = new URL(location.href);
       if (libraryMode) url.searchParams.delete("mode");
       else url.searchParams.set("mode", mode);
+      for (const key of savedParams) url.searchParams.delete(key);
+      for (const [key, value] of Object.entries(selection)) url.searchParams.set(key, value);
       history.replaceState(null, "", url);
     }
+    const saved = mode === "saved";
+    window.TestWorkspace.setSavedVisible(saved);
+    window.MaskWorkspace.setVisible(saved);
   }
-  for (const [button, mode] of [["library","library"],["analysis","analyze"],["test","test"]]) {
-    el(button + "-mode").addEventListener("click", () => setMode(mode));
+  window.WorkspaceNavigation = {show:setMode};
+  for (const [mode, [button]] of Object.entries(workspaces)) {
+    el(button).addEventListener("click", () => {
+      setMode(mode);
+      window.scrollTo(0, 0);
+    });
   }
-  const openingEditor = ["savedMask","editView","editGray","editTest"].some(key => initial.has(key));
   const initialMode = initial.get("mode");
-  setMode(openingEditor || initialMode === "edit" ? "edit" :
-    (initialMode === "analyze" || initialMode === "test") ? initialMode : "library", false);
+  const openingSaved = ["testCase","savedMask","editView","editGray","editTest"].some(key => initial.has(key));
+  setMode(openingSaved || initialMode === "edit" || initialMode === "saved" ? "saved" :
+    ["upload","analyze","test"].includes(initialMode) ? "upload" : "library", {updateUrl:false});
 
   function choose(select, choices, preferred) {
     const options = [...choices].map(([value, label]) => new Option(label, value));
@@ -365,6 +376,13 @@
       open.rel = "noopener";
       open.className = "edit-prediction-link";
       open.textContent = t("編輯／開啟已儲存的遮罩");
+      open.addEventListener("click", event => {
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const source = editQuery.editGray ? "gray" : "external";
+        void window.MaskWorkspace.open({id:editQuery.editGray || editQuery.editView},
+          {source, layer:selected.length === 1 ? selected[0] : undefined});
+      });
       panel.append(open);
     }
 

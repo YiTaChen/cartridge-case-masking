@@ -16,13 +16,15 @@ import shutil
 from tempfile import TemporaryDirectory
 from unicodedata import normalize
 from uuid import uuid4
-from zipfile import ZIP_STORED, ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import numpy as np
 from PIL import Image
 
 from mm_next.app.drag_direction import infer_direction, paint_direction
-from mm_next.app.mask_store import EditConflict, binary_image, png
+from mm_next.app.mask_store import (
+    DATASET_ROOT, SPLITS, EditConflict, binary_image, coco_manifest, image_name, mask_path, png,
+)
 
 
 LAYERS = ('red', 'green', 'cyan', 'drag', 'purple')
@@ -403,6 +405,33 @@ class TestResultStore:
             }
             display = self._asset(folder, record['display']).read_bytes() if image else None
             return record, versions['predicted'], versions['edited'], display
+
+    def export(self, name, version, split):
+        if version not in ('predicted', 'edited') or split not in SPLITS:
+            raise ValueError('請選擇有效的版本與資料夾。')
+        record, predicted, edited, display = self.snapshot(name, LAYERS, image=True)
+        masks = predicted
+        if version == 'edited':
+            if not edited:
+                raise FileNotFoundError
+            masks = {**predicted, **edited}
+        manifest = coco_manifest({
+            'name': record['name'],
+            'safeName': image_name(record['name']),
+            'size': (record['width'], record['height']),
+            'updatedAt': record['updatedAt'],
+            'scope': record['route'],
+            'edited': list(edited),
+        }, version, masks)
+        dataset = DATASET_ROOT / split
+        output = BytesIO()
+        with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
+            archive.writestr((dataset / manifest['images'][0]['file_name']).as_posix(), display)
+            archive.writestr((dataset / '_annotations.coco.json').as_posix(),
+                             json.dumps(manifest, ensure_ascii=False, separators=(',', ':')))
+            for key, data in masks.items():
+                archive.writestr((dataset / mask_path(key)).as_posix(), data)
+        return output.getvalue()
 
     def download(self, name):
         with self._lock():

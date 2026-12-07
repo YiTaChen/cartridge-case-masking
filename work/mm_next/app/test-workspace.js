@@ -8,6 +8,7 @@ window.TestWorkspace = (() => {
   const partner = el("partner");
   const nameInput = el("test-name");
   const save = el("test-save");
+  const edit = el("edit-predicted");
   const feedback = el("test-save-status");
   const list = el("test-saved-case");
   const open = el("test-open-saved");
@@ -15,16 +16,14 @@ window.TestWorkspace = (() => {
   const detail = el("test-saved-preview");
   const initial = new URLSearchParams(location.search);
   const maskLabels = window.MaskOverlay.layers;
-  let active = false;
-  let testInputs;
-  let analysisInputs;
+  let savedVisible = false;
   let draft = null;
   let saved = null;
   let saving = false;
   let selectedPrimary = null;
   let selectedPartner = null;
-  let namedFor = null;
-  let currentSaved = initial.get("testCase");
+  let namedFor = false;
+  let currentSaved = initial.get("testCase") || initial.get("editTest");
   let displayedEntry;
   let availableTests;
   let feedbackMessage = {text:""};
@@ -39,7 +38,7 @@ window.TestWorkspace = (() => {
   function say(text, vars, fallback) {
     feedbackMessage = {text, vars, fallback};
     renderMessage(feedback, feedbackMessage);
-    feedback.hidden = !active || !feedback.textContent;
+    feedback.hidden = !feedback.textContent;
   }
 
   function sayHistory(text, fallback) {
@@ -50,17 +49,19 @@ window.TestWorkspace = (() => {
   function sync() {
     const pendingName = nameInput.value.trim();
     const sameSavedName = saved?.name === pendingName;
-    save.hidden = !active || !draft;
+    save.hidden = !draft;
     save.disabled = saving || !draft || sameSavedName || !pendingName;
-    save.textContent = t(saved ? (sameSavedName ? "已儲存" : "另存測試結果") : "儲存測試結果");
-    if (active) el("edit-predicted").hidden = !saved;
+    save.textContent = t(saved ? (sameSavedName ? "已儲存" : "另存結果") : "儲存結果");
+    edit.hidden = !draft;
+    edit.disabled = saving || !pendingName;
+    edit.textContent = t(sameSavedName ? "編輯已儲存遮罩" : "儲存並編輯");
     nameInput.disabled = saving;
-    feedback.hidden = !active || !feedback.textContent;
+    feedback.hidden = !feedback.textContent;
   }
 
   function canReplacePrediction() {
     if (saving) return false;
-    return !draft || !!saved || confirm(t("這次的測試結果尚未儲存。要捨棄並開始新的測試嗎？"));
+    return !draft || !!saved || confirm(t("目前的分析結果尚未儲存。要捨棄並開始新的分析嗎？"));
   }
 
   function clearPrediction() {
@@ -76,29 +77,12 @@ window.TestWorkspace = (() => {
     input.files = files.files;
   }
 
-  function formInputs() {
-    return {
-      kind: el("kind").value, light: el("light").value, red: el("ames-red").value,
-      primary: image.files[0], partner: partner.files[0]
-    };
-  }
-
-  function restoreInputs(state) {
-    el("kind").value = state.kind;
-    el("light").value = state.light;
-    el("ames-red").value = state.red;
-    assign(image, state.primary);
-    assign(partner, state.partner);
-    window.AnalysisWorkspace.refreshInput();
-  }
-
-  function makeName(file) {
-    const stem = file.name.replace(/\.[^.]+$/, "");
+  function makeName(filename) {
+    const stem = filename.replace(/\.[^.]+$/, "");
     return stem.slice(0, nameInput.maxLength > 0 ? nameInput.maxLength : 80);
   }
 
   function changeFile(input) {
-    if (!active) return;
     const old = input === image ? selectedPrimary : selectedPartner;
     const picked = input.files[0] || null;
     if (picked === old) return;
@@ -107,14 +91,15 @@ window.TestWorkspace = (() => {
       return;
     }
     clearPrediction();
-    window.AnalysisWorkspace.clearTestPrediction();
+    window.AnalysisWorkspace.clearPrediction();
     if (input === image) {
       selectedPrimary = picked;
-      if (namedFor || !nameInput.value) nameInput.value = picked ? makeName(picked) : "";
-      namedFor = picked;
+      if (namedFor || !nameInput.value) nameInput.value = picked ? makeName(picked.name) : "";
+      namedFor = Boolean(picked);
     } else {
       selectedPartner = picked;
     }
+    sync();
   }
 
   async function request(url, body) {
@@ -134,14 +119,6 @@ window.TestWorkspace = (() => {
 
   function timeLabel(value) {
     return new Date(value).toLocaleString(i18n.locale, {dateStyle:"short",timeStyle:"short"});
-  }
-
-  function currentUrl(name) {
-    if (!active) return;
-    const url = new URL(location.href);
-    url.searchParams.set("mode", "test");
-    url.searchParams.set("testCase", name);
-    history.replaceState(null, "", url);
   }
 
   function node(tag, text, name) {
@@ -175,9 +152,9 @@ window.TestWorkspace = (() => {
     return card;
   }
 
-  function show(entry) {
+  function show(entry, updateLocation) {
     currentSaved = entry.name;
-    currentUrl(entry.name);
+    if (updateLocation) window.WorkspaceNavigation.show("saved", {selection:{testCase:entry.name}});
     if ([...list.options].some(option => option.value === entry.name)) list.value = entry.name;
     open.disabled = !list.value;
     displayedEntry = entry;
@@ -189,9 +166,15 @@ window.TestWorkspace = (() => {
     detail.replaceChildren();
     const urls = entry.urls;
     const actions = node("div", "", "test-saved-toolbar");
+    const editResult = link(t("編輯遮罩"), urls.editor || "/?" + new URLSearchParams({editTest:entry.name}));
+    editResult.addEventListener("click", event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      void window.MaskWorkspace.open({id:entry.name}, {source:"test"});
+    });
     actions.append(
-      link(t("編輯遮罩"), urls.editor || "/?" + new URLSearchParams({editTest:entry.name})),
-      link(t("下載測試 ZIP"), urls.download, entry.name + ".zip"),
+      editResult,
+      link(t("下載結果 ZIP"), urls.download, entry.name + ".zip"),
       link(t("下載全部遮罩疊圖"), urls.combined, baseName(entry.combined, "all-masks.png"))
     );
     const images = node("div", "", "test-saved-grid");
@@ -208,24 +191,24 @@ window.TestWorkspace = (() => {
     }
     detail.append(
       node("h3", entry.name),
-      node("p", [server(entry.route, "測試結果"), dimensions.join(" × ") + " px", timeLabel(entry.updatedAt)].join(" · "), "scope"),
+      node("p", [server(entry.route, "分析結果"), dimensions.join(" × ") + " px", timeLabel(entry.updatedAt)].join(" · "), "scope"),
       actions, images, downloads
     );
     if (!Object.keys(urls.masks || {}).length) detail.append(node("p", t("此次未產生可儲存的遮罩。"), "scope"));
     detail.hidden = false;
   }
 
-  async function reopen(name) {
+  async function reopen(name, updateLocation = true) {
     if (!name) return;
     const requestId = ++detailRequest;
-    sayHistory("正在載入已儲存的測試…");
+    sayHistory("正在載入已儲存的結果…");
     try {
       const entry = await request(resultURL(name));
-      if (requestId === detailRequest && active) show(entry);
+      if (requestId === detailRequest && savedVisible) show(entry, updateLocation);
     } catch (error) {
-      if (requestId !== detailRequest || !active) return;
+      if (requestId !== detailRequest || !savedVisible) return;
       detail.hidden = true;
-      sayHistory(error.message, "無法開啟已儲存的測試。");
+      sayHistory(error.message, "無法開啟已儲存的結果。");
     }
   }
 
@@ -236,16 +219,16 @@ window.TestWorkspace = (() => {
       if (requestId !== listRequest) return;
       availableTests = entries;
       renderHistoryList(currentSaved);
-      if (!entries.length) sayHistory("儲存測試後，可從這裡重開。");
+      if (!entries.length) sayHistory("儲存分析結果後，可從這裡重開。");
       else if (!currentSaved) sayHistory("");
     } catch (error) {
-      if (requestId === listRequest && active) sayHistory(error.message, "無法讀取已儲存的測試清單。");
+      if (requestId === listRequest && savedVisible) sayHistory(error.message, "無法讀取已儲存的結果清單。");
     }
   }
 
   function renderHistoryList(preferred) {
     if (!availableTests) return;
-    const placeholder = new Option(t(availableTests.length ? "選擇測試" : "尚無已儲存的測試"), "");
+    const placeholder = new Option(t(availableTests.length ? "選擇結果" : "尚無已儲存的結果"), "");
     const options = availableTests.map(entry => new Option(entry.name + " · " + timeLabel(entry.updatedAt), entry.name));
     list.replaceChildren(placeholder, ...options);
     list.disabled = !availableTests.length;
@@ -254,7 +237,6 @@ window.TestWorkspace = (() => {
   }
 
   function localize() {
-    el("submit").textContent = t(active ? "執行測試" : "執行比較");
     renderMessage(feedback, feedbackMessage);
     renderMessage(historyStatus, historyMessage);
     renderHistoryList(list.value);
@@ -266,14 +248,24 @@ window.TestWorkspace = (() => {
   partner.addEventListener("change", () => changeFile(partner));
   nameInput.addEventListener("input", sync);
   list.addEventListener("change", () => { open.disabled = !list.value; });
-  open.addEventListener("click", () => void reopen(list.value));
+  open.addEventListener("click", () => {
+    if (list.value) showSaved(list.value);
+  });
 
-  save.addEventListener("click", async () => {
+  function showSaved(name, scroll = false) {
+    window.MaskWorkspace.showPreview();
+    window.WorkspaceNavigation.show("saved", {selection:{testCase:name}});
+    void reopen(name, false);
+    if (scroll) el("test-history-title").scrollIntoView({block:"start"});
+  }
+
+  async function persist() {
     const name = nameInput.value.trim();
-    if (saving || !draft || saved?.name === name) return;
+    if (saving || !draft) return null;
+    if (saved?.name === name) return saved;
     if (!name) {
       nameInput.focus();
-      return;
+      return null;
     }
     const token = draft;
     saving = true;
@@ -284,19 +276,32 @@ window.TestWorkspace = (() => {
       saved = entry;
       nameInput.value = entry.name;
       say("已儲存至 {path}", {path:"result/" + entry.name + "/"});
-      detailRequest++;
-      if (active) show(entry);
-      else currentSaved = entry.name;
-      void refresh();
+      currentSaved = entry.name;
+      if (savedVisible) {
+        detailRequest++;
+        show(entry, false);
+        void refresh();
+      }
+      return entry;
     } catch (error) {
-      say(error.message, undefined, "無法儲存這次的測試。");
-      if (active) {
+      say(error.message, undefined, "無法儲存這次的分析結果。");
+      if (!el("analysis-panel").hidden) {
         nameInput.focus();
         nameInput.select();
       }
+      return null;
     } finally {
       saving = false;
       sync();
+    }
+  }
+
+  save.addEventListener("click", () => void persist());
+  edit.addEventListener("click", async () => {
+    const layer = window.AnalysisWorkspace.selectedLayer();
+    const entry = await persist();
+    if (entry && !el("analysis-panel").hidden) {
+      void window.MaskWorkspace.open({id:entry.name}, {source:"test", layer});
     }
   });
 
@@ -308,40 +313,35 @@ window.TestWorkspace = (() => {
   window.addEventListener("languagechange", localize);
 
   return {
-    setTesting(testing) {
-      const changed = active !== testing;
-      if (changed && testing) {
-        analysisInputs = formInputs();
-        testInputs ??= {...analysisInputs, kind:"auto", light:"unknown", red:"official", primary:null, partner:null};
-        restoreInputs(testInputs);
-        selectedPrimary = image.files[0] || null;
-        selectedPartner = partner.files[0] || null;
-      } else if (changed) {
-        testInputs = formInputs();
-        restoreInputs(analysisInputs);
+    setSavedVisible(visible) {
+      if (savedVisible === visible) return;
+      savedVisible = visible;
+      if (!visible) {
+        detailRequest++;
+        return;
       }
-      active = testing;
-      window.AnalysisWorkspace.setTesting(testing);
-      el("test-fields").hidden = !testing;
-      el("test-history").hidden = !testing;
-      el("sample-box").hidden = testing || !el("sample").options.length;
-      el("submit").textContent = t(testing ? "執行測試" : "執行比較");
-      sync();
-      if (!testing || !changed) return;
       void refresh();
-      if (currentSaved) void reopen(currentSaved);
+      if (currentSaved) void reopen(currentSaved,false);
+    },
+    nameExample(filename) {
+      selectedPrimary = null;
+      selectedPartner = null;
+      nameInput.value = makeName(filename);
+      namedFor = true;
+      sync();
     },
     receivePrediction(packet) {
       draft = packet.testDraft || null;
       saved = null;
-      say(draft ? "" : "無法建立本次的測試儲存資料。請重新執行。");
+      say(draft ? "" : "無法建立儲存資料。請重新執行分析。");
       sync();
     },
-    openSavedEditor() {
-      if (saved) location.href = saved.urls.editor || "/?" + new URLSearchParams({editTest:saved.name});
+    showSaved(name) { showSaved(name, true); },
+    refreshSavedPreview(name) {
+      if (savedVisible && displayedEntry?.name === name) void reopen(name,false);
     },
     canReplacePrediction,
     clearPrediction,
-    get uploadLocked() { return active && saving; }
+    get uploadLocked() { return saving; }
   };
 })();

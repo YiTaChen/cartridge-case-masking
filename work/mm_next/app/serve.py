@@ -57,7 +57,7 @@ drafts=OrderedDict()
 mask_store=MaskStore(EXTERNAL_REVIEW.parent/'已儲存遮罩')
 test_store=TestResultStore(HERE.parents[2]/'result', COLORS)
 test_drafts=OrderedDict()
-test_path=re.compile(r'/test-results/([^/]+)(?:/(asset|edit|download))?')
+test_path=re.compile(r'/test-results/([^/]+)(?:/(asset|edit|download|export))?')
 editor_path = re.compile(r'/mask-edits/([a-f0-9]{64})(?:/(image|predicted|edited|export)(?:/(red|cyan|green|drag|purple))?)?')
 MAX_EDIT_BODY = 64*1024*1024
 
@@ -378,7 +378,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.payload([test_row(row) for row in test_store.list()])
         match=test_path.fullmatch(path)
         if match:
-            return self.test_get(unquote(match[1]),match[2],parse_qs(urlsplit(self.path).query))
+            return self.test_get(unquote(match[1]),match[2],parse_qs(url.query,keep_blank_values=match[2]=='export'))
         if path=='/mask-edits':
             return self.payload(mask_store.list())
         editor=editor_path.fullmatch(path)
@@ -457,6 +457,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.payload(test_editor_state(test_store.get(name)))
             if action=='download':
                 return self.send(test_store.download(name),'application/zip',download_name=name+'.zip')
+            if action=='export':
+                version=query.get('version',['predicted'])[0]
+                split=query.get('split',['unassigned'])[0]
+                data=test_store.export(name,version,split)
+                return self.send(data,'application/zip',download_name=f'{name}-{version}-{split}.zip')
             member=query.get('member',[''])[0]
             data,mime=test_store.read(name,member)
             row=test_store.get(name)
@@ -465,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
         except FileNotFoundError:
             return self.payload({'message':'找不到這筆測試或其檔案。'},404)
         except (ValueError,OSError) as exc:
-            return self.payload({'message':str(exc)},422)
+            return self.payload({'message':str(exc)},400 if action=='export' else 422)
 
     def test_post(self, match):
         try:
@@ -585,6 +590,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Transfer-Encoding'):
             return self.payload({'message':'請使用固定長度的上傳資料。'},411)
         match=test_path.fullmatch(request.path)
+        if match and match[2]=='export':
+            return self.send_error(404)
         if match or request.path=='/test-results':
             return self.test_post(match)
         if request.path=='/mask-edits/import' or editor_path.fullmatch(request.path):

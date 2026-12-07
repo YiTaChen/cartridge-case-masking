@@ -324,10 +324,8 @@ const states = {
   "kept-specialized-components": "沿用專用輪廓", "low-specialized-support": "專用信心不足"
 };
 let result;
-let testing = false;
 let predictionRunning = false;
-const predictionByMode = {analysis: null, test: null};
-const statusByMode = {analysis: "", test: ""};
+let predictionStatus = "";
 let examples = [];
 let previewMasks;
 let renderRevision = 0;
@@ -364,7 +362,7 @@ function updateAnalysisControls() {
     selection.hidden = !name;
   }
   get("route-help").textContent = t(help[route || "auto"]);
-  button.disabled = predictionRunning || (choose === "auto" && !route);
+  button.disabled = predictionRunning || !file.files.length || (paired && !partner.files.length) || (choose === "auto" && !route);
 }
 
 function actionButton(label, action) {
@@ -494,7 +492,7 @@ for (const {input, tile, feedback} of uploadFields) {
   const locked = () => input.disabled || tile.hidden || window.TestWorkspace?.uploadLocked;
   input.addEventListener("change", () => {
     feedback.textContent = "";
-    // Test mode may restore the previous file if the user keeps an unsaved result.
+    // The upload workspace may restore the previous file if the user keeps an unsaved result.
     queueMicrotask(refreshInputRoute);
   });
   tile.addEventListener("dragover", event => {
@@ -852,7 +850,7 @@ function pairBody(primary, ring) {
   return new Blob([header.buffer, primary, ring]);
 }
 
-async function submit(primary, ring, route, illumination, redProfile, mode, credit, name = primary?.name) {
+async function submit(primary, ring, route, illumination, redProfile, credit, name = primary?.name) {
   if (!primary || (route === "photo_pair" && !ring)) throw new Error("請提供所需檔案。");
   if (!primary.size || primary.size > maximum || (ring && (!ring.size || ring.size > maximum))) {
     throw new Error("每份輸入須小於 35 MB。");
@@ -861,11 +859,8 @@ async function submit(primary, ring, route, illumination, redProfile, mode, cred
     window.ComparisonReference.forInput(primary, route, redProfile, ring, illumination))
     .catch(() => ({layers: {}, note: "人工標記索引讀取失敗。"}));
   const body = route === "photo_pair" ? pairBody(primary, ring) : primary;
-  const params = new URLSearchParams({kind: route, light: illumination, red: redProfile, name: name || "input"});
-  if (mode === "test") {
-    params.set("test", "1");
-    if (ring && route === "photo_pair") params.set("partnerName", ring.name || "ring-photo");
-  }
+  const params = new URLSearchParams({kind:route, light:illumination, red:redProfile, name:name || "input", test:"1"});
+  if (ring && route === "photo_pair") params.set("partnerName", ring.name || "ring-photo");
   const response = await fetch("/analyze?" + params, {
     method: "POST", headers: {"Content-Type": "application/octet-stream"}, body
   });
@@ -893,7 +888,6 @@ function showPrediction(packet) {
   }
   previewMasks = null;
   get("download").href = result.download;
-  get("edit-predicted").hidden = testing || !result.editor;
   updatePredictionHeading();
   layerChecks.configure([...Object.keys(result.layers), ...Object.keys(result.human.layers)], analysisLayerNames(result));
   layerChecks.setSelection("all");
@@ -901,41 +895,32 @@ function showPrediction(packet) {
   render();
 }
 
-function modeKey() {
-  return testing ? "test" : "analysis";
-}
-
 function updatePredictionStatus() {
-  const message = statusByMode[modeKey()];
-  get("status").textContent = message ? translateServer(message, "執行失敗。") : "";
+  get("status").textContent = predictionStatus ? translateServer(predictionStatus, "執行失敗。") : "";
 }
 
-function setPredictionStatus(mode, message) {
-  statusByMode[mode] = message;
-  if (mode === modeKey()) updatePredictionStatus();
+function setPredictionStatus(message) {
+  predictionStatus = message;
+  updatePredictionStatus();
 }
 
 async function run(action) {
-  if (predictionRunning) return;
-  const mode = modeKey();
-  if (mode === "test" && window.TestWorkspace?.canReplacePrediction() === false) return;
+  if (predictionRunning || !window.TestWorkspace.canReplacePrediction()) return;
   predictionRunning = true;
   const controls = [sampleButton, kind, file, partner, get("light"), amesRed];
   for (const control of controls) control.disabled = true;
   updateAnalysisControls();
   form.setAttribute("aria-busy", "true");
-  predictionByMode[mode] = null;
   showPrediction(null);
-  if (mode === "test") window.TestWorkspace?.clearPrediction();
-  setPredictionStatus(mode, "正在執行圖種專用與灰階分支。");
+  window.TestWorkspace.clearPrediction();
+  setPredictionStatus("正在執行圖種專用與灰階分支。");
   try {
-    const packet = await action(mode);
-    predictionByMode[mode] = packet;
-    if (mode === "test") window.TestWorkspace?.receivePrediction(packet);
-    if (modeKey() === mode) showPrediction(packet);
-    setPredictionStatus(mode, mode === "test" ? "測試完成。檢查結果後即可儲存。" : "比較完成。");
+    const packet = await action();
+    showPrediction(packet);
+    window.TestWorkspace.receivePrediction(packet);
+    setPredictionStatus("分析完成。可檢查、下載或儲存結果。");
   } catch (error) {
-    setPredictionStatus(mode, error instanceof TypeError ? "無法連線至本機分析服務。請稍後再試。" : error.message);
+    setPredictionStatus(error instanceof TypeError ? "無法連線至本機分析服務。請稍後再試。" : error.message);
   } finally {
     predictionRunning = false;
     for (const control of controls) control.disabled = false;
@@ -945,22 +930,14 @@ async function run(action) {
 }
 
 window.AnalysisWorkspace = {
-  setTesting(active) {
-    if (testing === active) return;
-    testing = active;
-    updatePredictionStatus();
-    showPrediction(predictionByMode[modeKey()]);
+  clearPrediction() {
+    setPredictionStatus("");
+    showPrediction(null);
   },
-  clearTestPrediction() {
-    predictionByMode.test = null;
-    setPredictionStatus("test", "");
-    if (testing) showPrediction(null);
+  selectedLayer() {
+    const selected = layerChecks.selected();
+    return selected.length === 1 ? selected[0] : undefined;
   },
-  refreshInput() {
-    for (const {feedback} of uploadFields) feedback.textContent = "";
-    refreshInputRoute();
-  },
-  get pending() { return predictionRunning; }
 };
 
 form.addEventListener("submit", event => {
@@ -971,27 +948,29 @@ form.addEventListener("submit", event => {
   const pair = route === "photo_pair" ? partner.files[0] : null;
   const illumination = route === "photo" ? get("light").value : "unknown";
   const redProfile = isAmes(route) ? amesRed.value : "official";
-  run(mode => submit(primary, pair, route, illumination, redProfile, mode));
+  run(() => submit(primary, pair, route, illumination, redProfile));
 });
 
 async function exampleAsset(name) {
   const request = await fetch("/examples/" + encodeURIComponent(name));
   if (!request.ok) throw new Error("此範例未隨目前版本提供。");
-  return request.blob();
+  const data = await request.blob();
+  return new File([data], name, {type:data.type});
 }
 
 sampleButton.addEventListener("click", () => {
   const active = examples[Number(get("sample").value)];
   if (!active) return;
-  kind.value = active.kind;
-  get("light").value = active.light || "unknown";
-  amesRed.value = active.red || "official";
-  file.value = "";
-  partner.value = "";
-  refreshInputRoute();
-  run(async mode => {
+  run(async () => {
+    kind.value = active.kind;
+    get("light").value = active.light || "unknown";
+    amesRed.value = active.red || "official";
+    file.value = "";
+    partner.value = "";
+    window.TestWorkspace.nameExample(active.file);
+    refreshInputRoute();
     const [image, ring] = await Promise.all([exampleAsset(active.file), active.partner ? exampleAsset(active.partner) : null]);
-    return submit(image, ring, active.kind, active.light || "unknown", amesRed.value, mode, active.credit, active.file);
+    return submit(image, ring, active.kind, active.light || "unknown", amesRed.value, active.credit);
   });
 });
 function localizeExamples() {
@@ -1020,19 +999,5 @@ fetch("/examples").then(response => response.json()).then(items => {
   if (!items.length) return;
   examples = items;
   localizeExamples();
-  get("sample-box").hidden = testing;
+  get("sample-box").hidden = false;
 }).catch(() => {});
-
-
-get("edit-predicted").addEventListener("click", () => {
-  if (testing) {
-    window.TestWorkspace.openSavedEditor();
-    return;
-  }
-  if (!result?.editor) return;
-  const selected = layerChecks.selected();
-  void window.MaskWorkspace.open(result.editor, {
-    layer: selected.length === 1 ? selected[0] : undefined,
-    labels: analysisLayerNames(result)
-  });
-});

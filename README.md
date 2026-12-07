@@ -19,7 +19,13 @@ python -m pip install -r requirements.txt
 python work/mm_next/app/serve.py --port 8766
 ```
 
-Open [the local workbench](http://127.0.0.1:8766/), select **Analyze a new file**, and choose a bundled example or an input file. Use **Auto-detect** for input routing, or choose a route when the acquisition format is known. The language selector offers Traditional Chinese, English, and Canadian French. The server binds to loopback and processes scans locally. The default Chrome path is the macOS application path. For Linux or a different installation, set `V12_CHROME_BINARY` to the browser executable before starting the app.
+Open [the local workbench](http://127.0.0.1:8766/) and choose one of its three workspaces.
+
+- **Browse existing files** opens the bundled comparison library. Search by case ID or filter by data group.
+- **Upload a new file** runs analysis on your file or a bundled example. Use **Auto-detect** for input routing, or choose a route when the acquisition format is known. You can download the output before saving, save the full result for later, or choose **Save and edit** to save it and open the mask editor.
+- **Saved results & editing** brings together saved analyses, saved mask sets, and the mask editor. Reopen a result to review its layers or continue editing.
+
+The language selector offers Traditional Chinese, English, and Canadian French. The server binds to loopback and processes scans locally. The default Chrome path is the macOS application path. For Linux or a different installation, set `V12_CHROME_BINARY` to the browser executable before starting the app.
 
 You can run the native Ames height model directly:
 
@@ -29,7 +35,7 @@ python work/mm_next/analyze_v2.py \
   --mode ames_height --native-only --output result/ames-example
 ```
 
-Use a new or empty output directory for each CLI run. A browser analysis ZIP includes the display image, available binary PNG masks, and route diagnostics. The saved-test workflow also preserves the input files and a combined overlay.
+Use a new or empty output directory for each CLI run. A browser analysis ZIP includes the display image, available binary PNG masks, and route diagnostics. Saving a browser result also preserves the input files and a combined overlay. The editor can export saved predictions and revisions as COCO ZIPs.
 
 ## Sample outputs
 

@@ -4,7 +4,6 @@ window.MaskWorkspace = (() => {
   const i18n = window.I18n;
   const {t, server} = i18n;
   const element = id => document.getElementById(id);
-  const panel = element("mask-workspace");
   const sessionSelect = element("saved-mask-case");
   const openSaved = element("open-saved-mask");
   const feedback = element("mask-session-status");
@@ -17,12 +16,15 @@ window.MaskWorkspace = (() => {
   let editor;
   let active;
   let activeTest;
+  let sourceLink;
   let snapshot;
   let savedEntries;
   let feedbackMessage = "";
   let feedbackFallback = "";
   let requestVersion = 0;
   let listVersion = 0;
+  let visible = false;
+  let editorVisible = false;
 
   async function api(path, data) {
     const request = data == null ? undefined : {
@@ -34,23 +36,11 @@ window.MaskWorkspace = (() => {
     return body;
   }
 
-  function show() {
-    for (const mode of ["analysis", "library"]) {
-      element(mode + "-panel").hidden = true;
-      element(mode + "-mode").setAttribute("aria-pressed", "false");
-    }
-    element("test-mode").setAttribute("aria-pressed", "false");
-    panel.hidden = false;
-    element("mask-mode").setAttribute("aria-pressed", "true");
-  }
-
-  function hide() {
-    panel.hidden = true;
-    element("mask-mode").setAttribute("aria-pressed", "false");
-    const url = new URL(location.href);
-    if (url.searchParams.get("mode") === "edit") url.searchParams.delete("mode");
-    for (const key of ["savedMask", "editView", "editGray", "editLayer", "editTest"]) url.searchParams.delete(key);
-    history.replaceState(null, "", url);
+  function setVisible(next) {
+    if (visible === next) return;
+    visible = next;
+    if (visible) void refreshSaved();
+    else requestVersion++;
   }
 
   async function refreshSaved() {
@@ -91,43 +81,38 @@ window.MaskWorkspace = (() => {
   }
 
   function updateExport() {
-    exportsPanel.hidden = Boolean(activeTest) || !snapshot?.saved;
-    if (activeTest) return;
-    if (!snapshot?.saved) return;
+    exportsPanel.hidden = !editorVisible || !snapshot?.saved;
+    if (exportsPanel.hidden) return;
+    const base = activeTest ? "/test-results/" + encodeURIComponent(activeTest) : "/mask-edits/" + snapshot.id;
     for (const [link, version] of [[predictionZip,"predicted"],[editedZip,"edited"]]) {
-      link.href = "/mask-edits/" + snapshot.id + "/export?" + new URLSearchParams({version, split:split.value});
+      link.href = base + "/export?" + new URLSearchParams({version, split:split.value});
     }
     editedZip.hidden = !Object.keys(snapshot.edited).length;
   }
 
-  function updateUrl() {
-    const url = new URL(location.href);
-    url.searchParams.set("mode", "edit");
-    if (activeTest) {
-      url.searchParams.set("editTest", activeTest);
-      for (const key of ["savedMask","editView","editGray","testCase"]) url.searchParams.delete(key);
-    } else if (snapshot?.saved) {
-      url.searchParams.set("savedMask", snapshot.id);
-      url.searchParams.delete("editView");
-      url.searchParams.delete("editGray");
-      url.searchParams.delete("editTest");
-    } else {
-      url.searchParams.delete("savedMask");
-      url.searchParams.delete("editTest");
-    }
-    history.replaceState(null, "", url);
+  function setEditorVisible(next) {
+    editorVisible = next;
+    holder.hidden = !next;
+    backToTest.hidden = !next || !activeTest;
+    updateExport();
   }
 
-  function createEditor(path, state, layer, labels, testName) {
+  function updateUrl() {
+    const selection = activeTest ? {editTest:activeTest} :
+      snapshot?.saved ? {savedMask:snapshot.id} : sourceLink;
+    window.WorkspaceNavigation.show("saved", {selection});
+  }
+
+  function createEditor(path, state, layer, labels, testName, imported) {
     editor?.destroy();
     holder.replaceChildren();
     active = state;
     activeTest = testName;
+    sourceLink = imported;
     snapshot = state;
-    backToTest.hidden = !testName;
-    if (testName) backToTest.href = "/?" + new URLSearchParams({mode:"test", testCase:testName});
+    if (testName) backToTest.href = "/?" + new URLSearchParams({mode:"saved", testCase:testName});
+    setEditorVisible(true);
     updateUrl();
-    updateExport();
     say("");
     const layers = Object.keys(window.MaskOverlay.layers).map(key => {
       const [label, color] = window.MaskOverlay.layers[key];
@@ -152,45 +137,50 @@ window.MaskWorkspace = (() => {
       onChange(updated) {
         snapshot = updated;
         updateExport();
-        if (!panel.hidden) updateUrl();
-        void refreshSaved();
+        if (visible) {
+          if (editorVisible) updateUrl();
+          if (testName) window.TestWorkspace.refreshSavedPreview(testName);
+          else void refreshSaved();
+        }
       }
     });
     editor.focus();
   }
 
   async function open(session, {layer, labels, source, reopen = false} = {}) {
-    if (!reopen && !source && active?.id === session?.id && editor) {
-      show();
+    const testName = source === "test" ? session.id : null;
+    const sameCase = testName ? activeTest === testName : !source && active?.id === session.id;
+    if (!reopen && sameCase && editor) {
+      setEditorVisible(true);
       updateUrl();
       editor.focus();
       return;
     }
     if (editor?.hasUnsaved() && !confirm(t("目前有尚未儲存的筆刷調整，確定切換檢體？"))) return;
-    show();
+    window.WorkspaceNavigation.show("saved", {updateUrl:false});
     say("正在載入檢體與原尺寸遮罩…");
     const version = ++requestVersion;
     try {
-      const testName = source === "test" ? session.id : null;
       const item = source && !testName ? await api("/mask-edits/import", {source,viewId:session.id}) : session;
+      const imported = source === "gray" ? {editGray:session.id} :
+        source === "external" ? {editView:session.id} : {};
+      if (layer) imported.editLayer = layer;
       const query = item.token ? "?" + new URLSearchParams({token:item.token}) : "";
       const path = testName ? "/test-results/" + encodeURIComponent(testName) + "/edit" :
         "/mask-edits/" + encodeURIComponent(item.id) + query;
       const state = await api(path);
-      if (version !== requestVersion || panel.hidden) return;
-      createEditor(path, state, layer, labels, testName);
+      if (version !== requestVersion || !visible) return;
+      createEditor(path, state, layer, labels, testName, imported);
     } catch (error) {
       if (version === requestVersion) say(error.message, "無法載入檢體與遮罩。");
     }
-    void refreshSaved();
   }
 
-  element("mask-mode").addEventListener("click", () => {
-    show();
-    updateUrl();
-    void refreshSaved();
+  backToTest.addEventListener("click", event => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !activeTest) return;
+    event.preventDefault();
+    window.TestWorkspace.showSaved(activeTest);
   });
-  for (const mode of ["library", "analysis", "test"]) element(mode + "-mode").addEventListener("click", hide);
   openSaved.addEventListener("click", () => {
     if (sessionSelect.value) void open({id:sessionSelect.value},{reopen:true});
   });
@@ -211,7 +201,14 @@ window.MaskWorkspace = (() => {
     else if (initial.get("savedMask")) void open({id:initial.get("savedMask")},{layer:initial.get("editLayer")});
     else if (initial.get("editView")) void open({id:initial.get("editView")},{source:"external", layer:initial.get("editLayer")});
     else if (initial.get("editGray")) void open({id:initial.get("editGray")},{source:"gray", layer:initial.get("editLayer")});
-    else if (initial.get("mode") === "edit") { show(); void refreshSaved(); }
   });
-  return {open};
+  return {
+    open,
+    setVisible,
+    showPreview() {
+      requestVersion++;
+      setEditorVisible(false);
+      say("");
+    }
+  };
 })();

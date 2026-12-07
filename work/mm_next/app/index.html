@@ -23,10 +23,9 @@
 <div class="app-shell">
   <header class="workspace-header">
     <h1>
-      <span class="workspace-title" data-view="library" data-i18n>檢體庫</span>
-      <span class="workspace-title" data-view="analysis" data-i18n>分析新檔案</span>
-      <span class="workspace-title" data-view="test" data-i18n>上傳測試</span>
-      <span class="workspace-title" data-view="edit" data-i18n>編輯與已儲存遮罩</span>
+      <span class="workspace-title" data-view="library" data-i18n>檢視既有檔案</span>
+      <span class="workspace-title" data-view="analysis" data-i18n>上傳新檔</span>
+      <span class="workspace-title" data-view="edit" data-i18n>已儲存與編輯</span>
     </h1>
     <div class="language-switch" role="group" aria-label="語言" data-i18n-aria-label="語言">
       <button type="button" data-language="zh-Hant" lang="zh-Hant" aria-pressed="true">中文</button>
@@ -40,15 +39,13 @@
       <div><span class="app-name" data-i18n>9 mm 跨圖種遮罩</span><span class="app-version" data-i18n>第二版</span></div>
     </div>
     <nav class="mode-switch" aria-label="工作模式" data-i18n-aria-label="工作模式">
-      <button type="button" id="library-mode" aria-controls="library-panel" aria-pressed="true"><span class="nav-icon nav-icon-library" aria-hidden="true"></span><span data-i18n>檢視已有檔案</span></button>
-      <button type="button" id="analysis-mode" aria-controls="analysis-panel" aria-pressed="false"><span class="nav-icon nav-icon-analysis" aria-hidden="true"></span><span data-i18n>分析新檔案</span></button>
-      <button type="button" id="test-mode" aria-controls="analysis-panel" aria-pressed="false"><span class="nav-icon nav-icon-test" aria-hidden="true"></span><span data-i18n>上傳測試</span></button>
-      <button type="button" id="mask-mode" aria-controls="mask-workspace" aria-pressed="false"><span class="nav-icon nav-icon-mask" aria-hidden="true"></span><span data-i18n>編輯與已儲存遮罩</span></button>
-      <!-- external-review-link -->
+      <button type="button" id="analysis-mode" aria-controls="analysis-panel" aria-pressed="false"><span class="nav-icon nav-icon-upload" aria-hidden="true"></span><span data-i18n>上傳新檔</span></button>
+      <button type="button" id="library-mode" aria-controls="library-panel" aria-pressed="true"><span class="nav-icon nav-icon-library" aria-hidden="true"></span><span data-i18n>檢視既有檔案</span></button>
+      <button type="button" id="mask-mode" aria-controls="mask-workspace" aria-pressed="false"><span class="nav-icon nav-icon-mask" aria-hidden="true"></span><span data-i18n>已儲存與編輯</span></button>
     </nav>
   </aside>
 <main id="workspace" class="workspace" tabindex="-1">
-  <section id="library-panel" aria-label="檢視已有檔案" data-i18n-aria-label="檢視已有檔案">
+  <section id="library-panel" aria-label="檢視既有檔案" data-i18n-aria-label="檢視既有檔案">
     <div class="panel library-query">
       <div class="library-primary">
         <label><span data-i18n>資料群組</span><select id="library-group" disabled></select></label>
@@ -59,6 +56,7 @@
         <label class="library-review"><input type="checkbox" id="library-unreferenced" disabled><span data-i18n>只看未標但有預測</span></label>
         <p id="library-status" class="notice" role="status">正在載入檔案清單…</p>
         <button id="library-retry" class="secondary" type="button" data-i18n hidden>重新載入清單</button>
+        <!-- external-review-link -->
       </div>
     </div>
     <div id="library-detail" class="panel library-review-panel" hidden>
@@ -113,8 +111,8 @@
         </div>
         <div class="analysis-options">
           <h2 data-i18n>分析設定</h2>
-          <div id="test-fields" class="test-fields" hidden>
-            <label><span data-i18n>測試名稱</span>
+          <div id="test-fields" class="test-fields">
+            <label><span data-i18n>結果名稱</span>
               <input id="test-name" type="text" maxlength="80" placeholder="選擇檔案後帶入名稱" data-i18n-placeholder="選擇檔案後帶入名稱" aria-describedby="test-name-help">
             </label>
             <p id="test-name-help" data-i18n>名稱可修改，儲存時會作為 result 下的資料夾名稱。</p>
@@ -150,7 +148,7 @@
           </div>
           <p class="route-help" id="route-help"></p>
           <p class="route-help" id="red-help" data-i18n hidden>局部紅以原 JPEG 人工標註配準後的遮罩為參照。保留組只有 1 枚可評陽性。</p>
-          <div class="upload-actions"><button id="submit">執行比較</button></div>
+          <div class="upload-actions"><button id="submit" data-i18n>執行分析</button></div>
         </div>
       </div>
       <p id="status" class="notice" role="status" aria-live="polite"></p>
@@ -164,8 +162,8 @@
     <div class="result-title">
       <div><h2 id="result-heading" data-i18n>遮罩結果</h2><p id="result-route"></p><p id="result-credit" hidden></p></div>
       <div class="mask-result-actions">
-        <button id="test-save" type="button" hidden disabled>儲存測試結果</button>
-        <button id="edit-predicted" type="button" class="secondary" data-i18n hidden>調整預測遮罩</button>
+        <button id="test-save" type="button" hidden disabled>儲存結果</button>
+        <button id="edit-predicted" type="button" class="secondary" hidden>儲存並編輯</button>
         <a id="download" download="9mm-masks-v2.zip" data-i18n>下載分析結果 ZIP</a>
       </div>
     </div>
@@ -184,21 +182,22 @@
       <div id="analysis-other-cards" class="other-cards"></div>
     </details>
   </section>
-  <section id="test-history" class="panel" aria-labelledby="test-history-title" hidden>
-    <h2 id="test-history-title" data-i18n>已儲存的測試</h2>
-    <div class="toolbar test-history-toolbar">
-      <label><span data-i18n>測試檔案</span>
-        <select id="test-saved-case" disabled><option value="" data-i18n>尚無已儲存的測試</option></select>
-      </label>
-      <button id="test-open-saved" type="button" class="secondary" data-i18n disabled>開啟測試</button>
-    </div>
-    <p id="test-saved-status" class="notice" role="status"></p>
-    <div id="test-saved-preview" class="test-saved-preview" hidden></div>
-  </section>
   </div>
-  <section id="mask-workspace" aria-label="編輯與已儲存遮罩" data-i18n-aria-label="編輯與已儲存遮罩" hidden>
+  <section id="mask-workspace" aria-label="已儲存與編輯" data-i18n-aria-label="已儲存與編輯" hidden>
+    <section id="test-history" class="panel" aria-labelledby="test-history-title">
+      <h2 id="test-history-title" data-i18n>已儲存的分析結果</h2>
+      <div class="toolbar test-history-toolbar">
+        <label><span data-i18n>分析結果</span>
+          <select id="test-saved-case" disabled><option value="" data-i18n>尚無已儲存的結果</option></select>
+        </label>
+        <button id="test-open-saved" type="button" class="secondary" data-i18n disabled>開啟結果</button>
+      </div>
+      <p id="test-saved-status" class="notice" role="status"></p>
+      <div id="test-saved-preview" class="test-saved-preview" hidden></div>
+    </section>
     <div class="panel mask-picker">
-      <a id="back-to-test" class="test-back" data-i18n hidden>返回測試結果</a>
+      <h2 data-i18n>已儲存的遮罩組</h2>
+      <a id="back-to-test" class="test-back" data-i18n hidden>返回已儲存的結果</a>
       <div class="toolbar mask-picker-controls">
         <label><span data-i18n>已儲存檢體</span><select id="saved-mask-case" disabled><option value="" data-i18n>尚無已儲存檢體</option></select></label>
         <button id="open-saved-mask" type="button" class="secondary" data-i18n disabled>開啟檢體</button>
