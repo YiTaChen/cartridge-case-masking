@@ -10,6 +10,14 @@ The GitHub demo contains **five specimens across eleven analysis routes**. Examp
 
 *The running workbench showing the bundled Ames I K030iK2 assignment grayscale snapshot and four predicted mask layers.*
 
+## Workbench features
+
+- **Analyze scans and photos.** Upload a grayscale scan, a rendered surface image, a reflectance photo, or a native X3P height measurement. The workbench can detect the input type, and you can choose the analysis mode yourself when needed.
+- **Inspect individual marks.** Switch the coloured overlays on and off to check where a mark was detected. Compare the result with the original scan and any available aligned manual annotations. A direction arrow shows firing-pin drag when the scan provides enough evidence. [Examples](#sample-outputs) · [Mask definitions](#method)
+- **Correct and save a case.** Use a brush or eraser to refine a layer and revert it to the original prediction when needed. Saved cases retain the original upload and can be reopened for further review.
+- **Export masks for further analysis.** Download image-aligned PNG masks and a combined overlay, or export annotations in COCO format to use in other tools.
+- **Automate the same workflow.** A local API lets scripts and AI agents analyze images, inspect and edit masks, and save results. [AI agent integration](#ai-agent-integration)
+
 ## Installation and quick start
 
 ### 1. Install the prerequisites
