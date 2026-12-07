@@ -4,9 +4,9 @@ A local research application for segmenting 9 mm cartridge case head scans. The 
 
 The GitHub demo contains **five specimens across eleven analysis routes**. Examples include licensed Ames and NIST measurements and the project’s own simulations. The [sample source and reuse notes](docs/DATA_SOURCES.md) identify the source of each image and reference mask.
 
-![Running workbench showing the original scan, manual annotations, and predicted masks side by side](docs/images/interface.png)
+![Running workbench showing an assignment grayscale image and its predicted mask layers](docs/images/interface.png)
 
-*The demo library displaying the CSAFE Ames I K030iK2 height scan, its official red reference, and the model output.*
+*The running workbench showing the bundled Ames I K030iK2 assignment grayscale snapshot and four predicted mask layers.*
 
 ## Installation and quick start
 
@@ -64,18 +64,14 @@ V12_CHROME_BINARY="$(command -v chromium)" python work/mm_next/app/serve.py --po
 
 ### 5. Run your first analysis
 
-1. Select **Upload a new file**. Under **Choose a built-in example**, choose **Ames native X3P** and press **Run example**.
+1. Select **Upload a new file**. Under **Choose a built-in example**, choose **Assignment grayscale source image** and press **Run example** to analyze the image shown above.
 2. In **Mask results**, toggle individual overlays under **Show masks**. Select **Download analysis results (ZIP)** to download the display image, masks, and diagnostics.
 3. Enter a **Result name** and select **Save result** to revisit the analysis. Select **Save and edit** to save the result and open the mask editor in one step.
 4. To reopen an analysis, go to **Saved results & editing**. Under **Saved analysis results**, choose the name from **Analysis result** and select **Open result**. Select **Edit masks** to make changes, then use **Save masks** to save them.
 
-For your own input, choose a file or drop it into **Upload a file**. Analysis starts when the app identifies the type. If it needs your help, select a type from **Image type examples**. Paired reflectance requires both photos. To inspect precomputed examples, open **Browse existing files** and choose a specimen.
+For your own input, choose a file or drop it into **Upload a file**. Analysis starts when the app identifies the type. If it needs your help, select a type from **Image type examples**. Paired reflectance requires both photos. To open the view shown above, go to **Browse existing files**, choose the **Assignment grayscale** group, and select **K030iK2**.
 
 The server binds to loopback and processes scans locally. The workbench opens in English and dark mode on first use. The header offers Traditional Chinese, Canadian French, and light mode, and the browser remembers your preferences.
-
-### Run with an AI agent
-
-The [AI agent guide](AGENTS.md) covers cloning, installation, managed startup and shutdown, and a complete API example for analyzing and saving a file. The agent can inspect the input and individual mask layers, preview or commit corrections, reopen saved results, and download the original uploads or export COCO masks. Use the [OpenAPI specification](work/mm_next/app/mask-api-openapi.json) for request and response schemas.
 
 ### Run from the command line
 
@@ -91,9 +87,9 @@ This writes `display.png`, `diagnostics.json`, and the available route-specific 
 
 ## Sample outputs
 
-![Original scan and model-generated mask overlay side by side for native topography and reflectance microscopy](docs/images/sample-outputs.png)
+![Rotation comparisons with an original-orientation prediction, a rotated input, and a fresh prediction on that rotated input](docs/images/sample-outputs.png)
 
-*Ames I K030iK2 from Iowa State University / CSAFE (native height) and Cary CWCC0005 from NIST (paired reflectance). Each pair shows the input or height display on the left and the generated overlay on the right.*
+Each row shows the prediction at the original orientation, the rotated input or its aligned display, and a fresh prediction at the labeled angle. Rotation Dice measures overlap between the two predictions after aligning their pixel grids. The 90° assignment grayscale example retains all four mask layers, with Dice scores from 98.0% to 99.8%. [Sample sources and reuse terms](docs/DATA_SOURCES.md)
 
 The browser analysis ZIP includes `display.png`, `diagnostics.json`, `evaluation.json`, and the available binary PNG masks. It also includes `combined.png` when it fits the download size limit. Saving a browser result retains the original files and an `all-masks.png` overlay. The mask editor exports saved predictions or edits as COCO RLE with source-aligned PNG masks.
 
@@ -110,9 +106,10 @@ The browser analysis ZIP includes `display.png`, `diagnostics.json`, `evaluation
 | Green | Firing-pin aperture shear candidate |
 | Purple | Firing-pin shear candidate, or a central-recess appearance cue marked for review on the assignment-style relief route |
 | Light blue (cyan) | Firing-pin impression or route-specific region of interest |
-| Blue arrow | Firing-pin drag direction when supported by the image |
+| Blue | Firing-pin drag region |
+| Dark blue arrow | Firing-pin drag direction when supported by the image |
 
-Predictions can be compared with registered manual masks, edited in the browser, and exported as native binary PNGs or COCO RLE. The [OpenAPI specification](work/mm_next/app/mask-api-openapi.json) documents the local editing and export endpoints.
+Predictions can be compared with registered manual masks, edited in the browser, and exported as native binary PNGs or COCO RLE.
 
 ## Assumptions and edge cases
 
@@ -132,3 +129,9 @@ Predictions can be compared with registered manual masks, edited in the browser,
 | `work/multimodal/` | Height and relief analysis, grayscale replay, and mask fusion |
 
 The repository includes the runnable source, learned inference models, and a curated comparison library. The demo uses the learned Ames fine-mask scorers independently of the local specimen-template atlas, so fine-layer predictions can differ from the full research workspace. See [data and runtime attribution](docs/DATA_SOURCES.md) for source terms and [the model manifest](MODEL_SHA256.json) for integrity checks. A [Traditional Chinese operator guide](work/mm_next/README.md) covers the complete review and editing workflow.
+
+## AI agent integration
+
+An AI agent with read access to this repository can clone it, install the dependencies, and run a local workbench without opening the web interface. The lifecycle CLI returns the server URL and can stop the instance the agent started. The `/api/v1` endpoints let the agent detect the input type, generate masks, inspect or preview and commit corrections, save and reopen cases, and download original uploads or COCO exports. [AI agent guide and runnable example](AGENTS.md) · [OpenAPI specification](work/mm_next/app/mask-api-openapi.json)
+
+> Clone this repository and follow `AGENTS.md`. Generate masks for the 9 mm images I provide, save each result, report the saved locations and layers that need review, and stop the workbench when finished.
