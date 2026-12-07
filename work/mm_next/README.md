@@ -2,6 +2,8 @@
 
 ## 本機啟動
 
+GitHub 示範版內含 5 個檢體、11 種分析入口。Ames 局部遮罩由已訓練的模型產生，採用檢體模板的本機研究版可能畫出不同的細部輪廓。各樣本的來源與授權見[資料使用說明](../../docs/DATA_SOURCES.md)。
+
 在 Mac 開啟 `啟動跨圖種遮罩第二版.command`。程式會在可用的本機連接埠啟動並開啟 Chrome。在啟動視窗按 Control+C 停止服務。
 
 工作區有三個入口。
@@ -14,7 +16,7 @@
 
 「顯示遮罩」預設全選，勾選會同步更新人工與預測兩欄。顏色對應核取方塊旁的色塊，斜紋表示同一欄內的遮罩重疊。缺少某層人工標記時，中欄會註明缺層，右欄仍顯示該層的預測。取消全選可看底圖。前版預測、仿真真值和其他分析方法可在下方展開查看。
 
-模型從影像獨立產生預測。「只看未標但有預測」可篩出缺少同圖、同區域定義人工標記的預測。上傳檔案以內容雜湊與已知輸入配對。Ames 人工端面環帶僅對照環帶預測，實拍照片的 Dundee 人工紅、青圖層標示為粗區域（ROI）。
+模型從影像獨立產生預測。「只看未標但有預測」可篩出缺少同圖、同區域定義人工標記的預測。上傳檔案以內容雜湊與已知輸入配對。示範版含 Ames 官方端面環帶參照，以及由仿真產生的真值圖層。
 
 從可攜資料夾啟動需 Python 3.11 或 3.12、Google Chrome 與 Node.js 22 以上。資料夾解壓後保留 `work/` 和 `outputs/` 的相對結構：
 
@@ -114,8 +116,8 @@ COCO 使用 RLE 保留單像素邊緣與內部孔洞，紫色獨立擊針剪切�
 - `work/mm_next/photo/{photo_cyan.py,photo_model.py,corrections.py,geometry.py,v1_photo.py,calibration.json,paired.py}`。實拍青色遮罩會在多個方向搜尋中央暗區轉入外側亮帶的起點。內緣證據足夠時會重新估計中心與半徑。診斷欄位 `cyan_inner_rim` 記錄是否採用了這項修正。
 - `work/mm_next/synthetic/{__init__.py,synthetic.py,contour.py,models/}`，已凍結的每個模型 `.npz` 及相應輪廓設定。若六光新版使用密集模型，另收 `work/mm_next/synthetic/dense/{runtime.py,model.pt,freeze.json,deployment.json}`。保留下面的前版浮雕模型供仿真分支重用。
 - 單張低誤報藍色試驗需要 `work/mm_next/synthetic/single_local/{__init__.py,runtime.py,prior_fields.py,model.pt,inference.json,app_trial.json}`。
-- 若發行核准 Ames 局部痕跡，保留 `work/mm_next/paired/{fine.py,polar.py,atlas.py,surface_vote.py,release.json}` 及 `models/` 的全部 `.pt`、`.npz`、`.json`，包含極座標、圖譜與多光高度候選的配方。綠色專層另需 `work/mm_next/green_local/{deploy.py,texture_features.py,*_texture.npz}`。只有每個圖種在 `release.json` 列明的色層才套用新候選。完成模型後執行 `python3 work/mm_next/app/portable_files.py` 可印出當前清單。
+- Ames 局部模型使用 `work/mm_next/paired/` 的程式、權重和 `release.json`。綠色專層另需 `work/mm_next/green_local/` 的程式及紋理模型。`release.json` 列出各圖種啟用的圖層；本機研究版也可載入選用的檢體模板。示範版的模型檔與雜湊列於[模型清單](../../MODEL_SHA256.json)。
 - 可選的局部紅研究模式需 `work/mm_next/red_local/{model.py,freeze.json,height-weights.npz,relief-weights.npz}` 及既有的 `work/mm_next/paired/fine.py`。
 - 原版 `work/multimodal/{baseline/,contract/,height/,requirements.txt,calibrated_fusion.json}`，以及 `work/multimodal/relief/{relief.py,evidence.py,pixel_fit.py,models/{ames.pt,pixel_single.npz,pixel_multi.npz}}`。
 - 既有灰階 `outputs/9mm_灰階模型試驗比較.html`，其旁的 `outputs/9mm_灰階模型_本機執行/`，以及 `work/gray_uplift/web/{gray-preprocess.js,gray-runtime.js}`、`work/green_texture/processor.js`、`work/physical_review/browser/{chrome.js,bridge.js}`。
-- 啟動檔 `啟動跨圖種遮罩第二版.command` 置於解壓根目錄或 `outputs/`。範例 X3P 及衍生浮雕來自 Iowa State／CSAFE，CC BY 4.0。原始反射照片來自 NIST Cary Persistence。仿真範例為本專案生成。執行範例不讀人工遮罩。[Iowa State Ames I](https://doi.org/10.25380/iastate.23837100) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [NIST Cary Persistence](https://tsapps.nist.gov/NRBTD/Studies/Studies/Details/abffbbda-497e-45d2-9b61-f82140ec620a)
+- 啟動檔 `啟動跨圖種遮罩第二版.command` 置於解壓根目錄或 `outputs/`。隨附量測範例來自 Iowa State／CSAFE 與 NIST，仿真範例由本專案產生。Ames 官方端面環帶供畫面對照，推論由模型完成。[資料使用說明](../../docs/DATA_SOURCES.md)

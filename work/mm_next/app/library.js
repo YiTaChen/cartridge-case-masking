@@ -379,8 +379,8 @@
       open.addEventListener("click", event => {
         if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        const source = editQuery.editGray ? "gray" : "external";
-        void window.MaskWorkspace.open({id:editQuery.editGray || editQuery.editView},
+        const source = editorQuery.editGray ? "gray" : "external";
+        void window.MaskWorkspace.open({id:editorQuery.editGray || editorQuery.editView},
           {source, layer:selected.length === 1 ? selected[0] : undefined});
       });
       panel.append(open);
@@ -547,7 +547,8 @@
     const requested = preference === "all" || preference === "none" ? requestedView :
       requestedView.filter(row => preference.split(",").includes(row.layer));
     const openingCase = !wanted && !pack && !validGroup && !initial.has("view") && !review.checked
-      ? requested.find(row => row.pack === "gray" && row.case === "K295xY3") : null;
+      ? requested.find(row => row.pack === "gray" && row.case === "K295xY3") ||
+        requested.find(row => row.case === "K030iK2" && row.view === "ames-height-demo") : null;
     const preferred = openingCase || requested.find(row => viewPriority(row) === 0 && row.current) || requested.find(official) || requested[0] ||
       requestedView[0] || candidates.find(official) || candidates[0];
     group.value = validGroup || (preferred && pack && groupParam !== "all" ? groupKey(preferred) : "");

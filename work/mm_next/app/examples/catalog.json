@@ -1,5 +1,19 @@
 [
   {
+    "kind": "assignment_gray",
+    "label": "作業灰階原圖",
+    "file": "ames-k030ik2-assignment.png",
+    "credit": "Ames I K030iK2 · Iowa State University / CSAFE",
+    "sha256": "dcbab16fa616db334c445fecdc0aa88c9db506f5cdd8608c7c95d99bdc729ae9"
+  },
+  {
+    "kind": "height",
+    "label": "原生 X3P · 通用",
+    "file": "nist-fbi-061.x3p",
+    "credit": "NIST FBI 061 · NIST Ballistics Toolmark Research Database",
+    "sha256": "2e0cab6474e5c2ff84252b8039988899bf540e2f2166002f064cb342f3c6e8cd"
+  },
+  {
     "label": "Ames 原生 X3P",
     "kind": "ames_height",
     "file": "ames-k030ik2.x3p",
@@ -7,11 +21,25 @@
     "sha256": "8d3f1ceb5a834547b4b635dbac87c81cca64586faf1ca8f3a35589a19c433fce"
   },
   {
+    "kind": "relief_gray",
+    "label": "一般灰階浮雕",
+    "file": "nist-fbi-061-relief.png",
+    "credit": "NIST FBI 061 · NIST Ballistics Toolmark Research Database",
+    "sha256": "c0c4089c77ef6ca37d6cd83951deb3aa407ddaaa4fe305374eb8b3c6bdc88e8c"
+  },
+  {
     "label": "Ames 灰階浮雕",
     "kind": "ames_relief",
     "file": "ames-k030ik2.png",
     "credit": "Ames I K030iK2 · Iowa State University / CSAFE",
     "sha256": "18f9f62161265c7672bafdf7e6e8b758aaa755e8eeacea026282757d3e82b883"
+  },
+  {
+    "kind": "height_palette",
+    "label": "高度偽彩顯示圖",
+    "file": "nist-fbi-061-height-palette.png",
+    "credit": "NIST FBI 061 · NIST Ballistics Toolmark Research Database",
+    "sha256": "68fc0c53fd921c603a3cd67d928089553020943e6e4f796c24d78023a13a10a1"
   },
   {
     "label": "反射照片 · 環光",

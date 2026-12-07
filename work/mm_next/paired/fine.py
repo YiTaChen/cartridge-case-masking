@@ -257,7 +257,10 @@ def combined_scores(feat, domain, with_texture=True):
         p = augment_cart(feat, p, domain, chosen)
         levels = chosen["levels"]
     recipe = HERE / "models" / ("atlas-choice-" + domain + ".json")
-    if recipe.exists():
+    atlas_file = HERE / "models" / ("atlas-" + domain + ".npz")
+    # The atlas contains specimen templates. The curated release can run the
+    # learned scorers without it, using the thresholds for those scorers.
+    if recipe.is_file() and atlas_file.is_file():
         chosen = json.loads(recipe.read_text())
         levels = chosen["levels"]
         if any(v > 0 for v in chosen["weight"]):

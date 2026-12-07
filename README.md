@@ -2,9 +2,11 @@
 
 A local research application for segmenting regions of interest and visible toolmarks on 9 mm cartridge case heads. The browser workbench displays the input, available manual annotations, and predictions side by side. Each output layer can be inspected independently and exported as a binary mask in the display image’s pixel grid.
 
+The GitHub demo contains **five specimens across eleven analysis routes**. Examples include licensed Ames and NIST measurements and the project’s own simulations. The [sample source and reuse notes](docs/DATA_SOURCES.md) identify the source of each image and reference mask.
+
 ![Running workbench showing the original scan, manual annotations, and predicted masks side by side](docs/images/interface.png)
 
-*Live browser session analyzing the CSAFE Ames I K030iK2 height scan.*
+*The demo library displaying the CSAFE Ames I K030iK2 height scan, its official red reference, and the model output.*
 
 ## Quick start
 
@@ -75,4 +77,4 @@ Predictions can be compared with registered manual masks, edited in the browser,
 | `work/mm_next/{ames,photo,synthetic}/` | Modality-specific inference and model assets |
 | `work/multimodal/` | Height and relief analysis, grayscale replay, and mask fusion |
 
-The repository includes the runnable source, frozen inference models, the comparison library, and selected examples. See [data and runtime attribution](docs/DATA_SOURCES.md) for source terms and [the model manifest](MODEL_SHA256.json) for integrity checks. A [Traditional Chinese operator guide](work/mm_next/README.md) covers the complete review and editing workflow.
+The repository includes the runnable source, learned inference models, and a curated comparison library. The demo uses the learned Ames fine-mask scorers independently of the local specimen-template atlas, so fine-layer predictions can differ from the full research workspace. See [data and runtime attribution](docs/DATA_SOURCES.md) for source terms and [the model manifest](MODEL_SHA256.json) for integrity checks. A [Traditional Chinese operator guide](work/mm_next/README.md) covers the complete review and editing workflow.
