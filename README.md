@@ -10,37 +10,66 @@ The GitHub demo contains **five specimens across eleven analysis routes**. Examp
 
 ## Installation and quick start
 
-Use **Python 3.11 or 3.12**. For the web workbench and complete command-line analysis, install **Node.js 22 or later** and **Google Chrome or Chromium**. The models run on CPU and the grayscale pass uses headless Chrome. The setup below was verified on macOS with Python 3.12.
+### 1. Install the prerequisites
 
-From the repository root, create an isolated environment and install the pinned dependencies.
+Use **Python 3.11 or 3.12**, **Node.js 22 or later**, and **Google Chrome or Chromium** for the web workbench. The models run on CPU and the grayscale pass uses headless Chrome. The steps below use a macOS or Linux terminal and were verified on macOS with Python 3.12. [Python downloads](https://www.python.org/downloads/) · [Node.js downloads](https://nodejs.org/en/download) · [Chrome download](https://www.google.com/chrome/)
+
+If you use Homebrew on macOS, install any of these tools that you still need.
+
+```sh
+brew install python@3.12 node
+brew install --cask google-chrome
+```
+
+### 2. Get a copy of the repository
+
+Sign in to GitHub with an account that has access to this private repository. Open the repository, select **Code → Download ZIP**, extract the archive, and open a terminal in the extracted folder that contains `requirements.txt`. [Repository](https://github.com/YiTaChen/cartridge-case-masking) · [GitHub download instructions](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
+
+For a terminal-based checkout, install GitHub CLI and run the following commands. Skip the login command if you are already signed in. [GitHub CLI](https://cli.github.com/)
+
+```sh
+gh auth login
+gh repo clone YiTaChen/cartridge-case-masking -- --depth 1
+cd cartridge-case-masking
+```
+
+### 3. Install the Python dependencies
+
+From the repository root, create and activate the virtual environment, then install the pinned packages. [Dependency list](requirements.txt)
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m pip check
 ```
 
-Use `python3.11` in the first command if that is your installed version. The dependency versions are listed in [requirements.txt](requirements.txt).
+Use `python3.11` in the first command if that is your installed version. Confirm the environment and Node.js versions with `python --version` and `node --version`.
 
-### Run the web workbench
+### 4. Start the app
 
 ```sh
 python work/mm_next/app/serve.py --port 8766
 ```
 
-If the port is already in use, choose another port and open the URL printed by the server.
+Open the URL printed by the server and keep the terminal running while you use the app. If port 8766 is in use, choose another `--port` value. Press **Ctrl+C** in the server terminal to stop the app. To start it again from a new terminal, return to the repository folder, run `source .venv/bin/activate`, and launch the server again. [Default local URL](http://127.0.0.1:8766/)
 
-The browser-based model uses the standard macOS Chrome executable path by default. On Linux or with a different Chrome installation, set `V12_CHROME_BINARY` to the browser executable before starting the server. For example, if Chromium is installed and available as `chromium`, run the following command.
+After installing the dependencies on macOS, you can also run `./outputs/啟動跨圖種遮罩第二版.command` from the repository root. The launcher chooses an available port and opens Google Chrome.
+
+On Linux or with a nonstandard Chrome installation, set `V12_CHROME_BINARY` to the Chrome or Chromium executable. If your executable is called `chromium`, use this command from the active virtual environment.
 
 ```sh
 V12_CHROME_BINARY="$(command -v chromium)" python work/mm_next/app/serve.py --port 8766
 ```
 
-For a first run, open **Upload a new file**, choose **Ames native X3P** from the bundled examples, and select **Run example**. Toggle layers in the result panel and use **Download analysis results (ZIP)** to export the result. [Open the local workbench](http://127.0.0.1:8766/?mode=upload)
+### 5. Run your first analysis
 
-- **Browse existing files** opens the bundled comparison library. Search by case ID or filter by data group.
-- **Upload a new file** starts analysis after you choose or drop a file. When the type is uncertain, choose from illustrated examples with any suggested matches shown first. **Image type examples** is also available next to the upload settings. Paired reflectance waits for both photos. You can also run a bundled example, download the output before saving, save the full result for later, or choose **Save and edit** to save it and open the mask editor.
-- **Saved results & editing** brings together saved analyses, saved mask sets, and the mask editor. Reopen a result to review its layers or continue editing.
+1. Select **Upload a new file**. Under **Choose a built-in example**, choose **Ames native X3P** and press **Run example**.
+2. In **Mask results**, toggle individual overlays under **Show masks**. Select **Download analysis results (ZIP)** to download the display image, masks, and diagnostics.
+3. Enter a **Result name** and select **Save result** to revisit the analysis. Select **Save and edit** to save the result and open the mask editor in one step.
+4. To reopen an analysis, go to **Saved results & editing**. Under **Saved analysis results**, choose the name from **Analysis result** and select **Open result**. Select **Edit masks** to make changes, then use **Save masks** to save them.
+
+For your own input, choose a file or drop it into **Upload a file**. Analysis starts when the app identifies the type. If it needs your help, select a type from **Image type examples**. Paired reflectance requires both photos. To inspect precomputed examples, open **Browse existing files** and choose a specimen.
 
 The server binds to loopback and processes scans locally. The workbench opens in English and dark mode on first use. The header offers Traditional Chinese, Canadian French, and light mode, and the browser remembers your preferences.
 
