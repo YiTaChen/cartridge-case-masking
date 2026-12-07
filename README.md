@@ -73,6 +73,10 @@ For your own input, choose a file or drop it into **Upload a file**. Analysis st
 
 The server binds to loopback and processes scans locally. The workbench opens in English and dark mode on first use. The header offers Traditional Chinese, Canadian French, and light mode, and the browser remembers your preferences.
 
+### Run with an AI agent
+
+The [AI agent guide](AGENTS.md) covers cloning, installation, managed startup and shutdown, and a complete API example for analyzing and saving a file. The agent can inspect the input and individual mask layers, preview or commit corrections, reopen saved results, and download the original uploads or export COCO masks. Use the [OpenAPI specification](work/mm_next/app/mask-api-openapi.json) for request and response schemas.
+
 ### Run from the command line
 
 This example runs the Ames X3P route with Python and the bundled models. The output directory must be new or empty.

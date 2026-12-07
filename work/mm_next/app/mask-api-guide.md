@@ -2,6 +2,8 @@
 
 先啟動專案網頁服務，使用終端機顯示的本機位址。下例使用 `http://127.0.0.1:8770`。若啟動器顯示其他連接埠，請替換範例位址。API 與網頁共用已儲存的測試與遮罩。所有圖片、操作和結果都留在本機，來源為目前執行的專案資料夾。
 
+AI agent 可以用 `python work/mm_next/app/agent_app.py start` 啟動服務，從 JSON 讀取 `url`，再用同一個指令的 `status` 與 `stop` 查看和關閉該實例。完整安裝與免瀏覽器操作範例見 [AI agent 指南](../../../AGENTS.md)。`GET /api/v1/health` 可確認服務就緒，`GET /api/v1/inputs` 列出可用圖種、範例的下載連結與上傳限制。
+
 ## 快速定位測試或遮罩
 
 ```bash
@@ -62,6 +64,8 @@ jq -n --arg name "$mask_name" --arg token "$mask_test_token" '{name:$name,token:
 | `/masks/{layer}?version=edited` | 人工調整的單層遮罩 |
 
 未指定版本時，預設讀取 `current`。已保存的案例可用 `links.download` 下載 ZIP。對獨立遮罩下載，可加 `version=edited` 與 `split=train|valid|test|unassigned`。找不到指定圖層或該版本時回傳 404。查閱局部可加 `box=left,top,right,bottom`。例如 `box=16,24,144,152` 會回傳 128 × 128 的裁切圖。所有座標仍以完整影像格網表示，左上是 `(0,0)`，右和下邊界採不包含該座標的半開區間。若讀取裁切圖後選取一個位置，要加回裁切左上座標才能寫入完整圖。
+
+對已儲存的測試，`originals` 列出原檔名稱、SHA-256 與原始位元組的下載 URL。`links.export` 可取得 COCO ZIP，可指定 `version=predicted|edited` 以及 `split=train|valid|test|unassigned`。`layers.<layer>.status` 會保留預測當時的圖層狀態，`edited` 則表示該層是否有人工調整。
 
 ```bash
 curl --fail-with-body -sS --get "$mask_case/overlay" \
@@ -126,6 +130,9 @@ jq '.dryRun=false | del(.preview)' mask-operations.json |
 | --- | --- |
 | 404 | 確認檢體、圖層或版本。暫存過期時重新上傳或匯入。 |
 | 409 | 更新讀取的版本再預覽，或用另一個測試名稱。 |
+| 413 或 415 | 檢查上傳大小及 `Content-Type`。 |
 | 422 | 檢查圖層、座標、請求格式與 PNG 尺寸。 |
+| 429 | 等其他分析結束再重試。 |
+| 504 | 分析超時。檢查服務日誌與 Chrome 安裝。 |
 
 使用 `links.download` 取得 ZIP，測試原檔包含在 ZIP 內。完整疊圖使用 `links.overlay`。機器可讀規格位於 `GET /api/v1/openapi.json`。

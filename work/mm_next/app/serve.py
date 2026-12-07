@@ -5,6 +5,7 @@ import argparse
 import base64
 from binascii import Error as Base64Error
 from hashlib import file_digest
+from hmac import compare_digest
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
@@ -17,7 +18,7 @@ from struct import unpack
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Event, Lock, Thread
 from urllib.parse import parse_qs,quote,unquote,urlencode,urlsplit
 from uuid import uuid4
 from xml.etree.ElementTree import ParseError
@@ -31,7 +32,7 @@ ROOT=HERE.parent
 sys.path.insert(0,str(ROOT.parent))
 from mm_next.analyze_v2 import ROUTES
 from mm_next.app.drag_direction import infer_direction, paint_direction
-from mm_next.app.inputs import MAX_UPLOAD
+from mm_next.app.inputs import IMAGE_FORMATS, IMAGE_PIXELS, MAX_UPLOAD
 from mm_next.app.input_type import describe_detection
 from mm_next.app.mask_api import MaskAPI, PREFIX as API_PREFIX
 from mm_next.app.mask_store import EditConflict, MaskStore, Source, SPLITS, binary_image, source_id
@@ -60,6 +61,10 @@ test_drafts=OrderedDict()
 test_path=re.compile(r'/test-results/([^/]+)(?:/(asset|edit|download|export))?')
 editor_path = re.compile(r'/mask-edits/([a-f0-9]{64})(?:/(image|predicted|edited|export)(?:/(red|cyan|green|drag|purple))?)?')
 MAX_EDIT_BODY = 64*1024*1024
+ILLUMINATIONS = ('unknown','ring','side')
+AMES_RED_PROFILES = ('official','local')
+CONTROL_PATH = API_PREFIX+'/app/'
+CONTROL_SECRET = re.compile(r'[A-Za-z0-9_-]{32,128}')
 
 
 def remember_draft(token, source):
@@ -134,6 +139,25 @@ def register_editor_source(source):
 
 def mask_api():
     return MaskAPI(mask_store,test_store,COLORS,editor_draft,import_editor,register_editor_source,test_draft)
+
+
+def bundled_examples():
+    return json.loads(ROUTES_FOR_EXAMPLES.read_text(encoding='utf-8')) if ROUTES_FOR_EXAMPLES.exists() else []
+
+
+def input_catalog():
+    input_types = {'photo_pair':'raster-pair','synthetic_multilight':'six-light-zip'}
+    routes = [dict(kind=kind, label=label, input=input_types.get(kind, 'x3p' if domain=='height' else 'raster'))
+              for kind,(domain,label) in ROUTES.items()]
+    examples = []
+    for item in bundled_examples():
+        example = dict(item, url='/examples/'+quote(item['file'], safe=''))
+        if partner := item.get('partner'):
+            example['partnerUrl'] = '/examples/'+quote(partner, safe='')
+        examples.append(example)
+    return dict(routes=routes, examples=examples, maxUploadBytes=MAX_UPLOAD, maxImagePixels=IMAGE_PIXELS,
+                minRasterSide=64, rasterFormats=sorted(IMAGE_FORMATS), illumination=ILLUMINATIONS,
+                amesRedProfiles=AMES_RED_PROFILES)
 
 
 def checked_asset(root, name):
@@ -319,6 +343,8 @@ def inputs(stream, count, route, base):
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 30
+
     def send(self,data,mime,status=200,download_name=None):
         self.send_response(status)
         self.send_header('Content-Type',mime)
@@ -345,11 +371,37 @@ class Handler(BaseHTTPRequestHandler):
         origin=self.headers.get('Origin')
         return re.fullmatch(r'(?:localhost|127\.0\.0\.1)(?::\d{1,5})?',host) and (not origin or origin=='http://'+host)
 
+    def app_control(self, shutdown=False):
+        if self.server.agent_token is None:
+            return self.payload({'error':'not_found','message':'Managed app control is unavailable.'},404)
+        scheme, _, bearer = self.headers.get('Authorization','').partition(' ')
+        if scheme.lower() != 'bearer' or not CONTROL_SECRET.fullmatch(bearer) or not compare_digest(bearer,self.server.agent_token):
+            return self.payload({'error':'unauthorized','message':'The managed app token is required.'},401)
+        if shutdown:
+            with self.server.control_lock:
+                initiate = not self.server.stopping.is_set()
+                self.server.stopping.set()
+            try:
+                self.payload({'status':'stopping','pid':os.getpid()},202)
+            finally:
+                if initiate:
+                    Thread(target=self.server.shutdown,daemon=True).start()
+            return
+        status = 'stopping' if self.server.stopping.is_set() else 'running'
+        self.payload({'status':status,'pid':os.getpid()})
+
     def do_GET(self):
         if not self.trusted():
             return self.send_error(403)
         url=urlsplit(self.path)
         path=url.path
+        if path==CONTROL_PATH+'status':
+            return self.app_control()
+        if path==API_PREFIX+'/health':
+            stopping = self.server.stopping.is_set()
+            return self.payload({'status':'stopping' if stopping else 'ready','apiVersion':'1'},503 if stopping else 200)
+        if path==API_PREFIX+'/inputs':
+            return self.payload(input_catalog())
         if path==API_PREFIX+'/library-drag-direction':
             try:
                 return self.payload({'direction':library_drag_direction(parse_qs(url.query))})
@@ -418,8 +470,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(asset.read_bytes(),mime)
             return self.send_error(404)
         if path=='/examples':
-            examples=json.loads(ROUTES_FOR_EXAMPLES.read_text()) if ROUTES_FOR_EXAMPLES.exists() else []
-            return self.payload(examples)
+            return self.payload(bundled_examples())
         if re.fullmatch(r'/examples/[a-z0-9][a-z0-9_.-]{0,80}',path):
             asset=HERE/'examples'/path.rsplit('/',1)[1]
             if asset.is_file() and asset.name!='catalog.json':
@@ -590,8 +641,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.trusted():
             return self.send_error(403)
         request=urlsplit(self.path)
+        if request.path==CONTROL_PATH+'shutdown':
+            return self.app_control(shutdown=True)
+        if self.server.stopping.is_set():
+            return self.payload({'error':'stopping','message':'The managed app is shutting down.'},503)
         if self.headers.get('Transfer-Encoding'):
-            return self.payload({'message':'請使用固定長度的上傳資料。'},411)
+            return self.payload({'error':'length_required','message':'請使用固定長度的上傳資料。'},411)
         match=test_path.fullmatch(request.path)
         if match and match[2]=='export':
             return self.send_error(404)
@@ -609,16 +664,19 @@ class Handler(BaseHTTPRequestHandler):
         if api_analysis and self.headers.get_content_type()!='application/octet-stream':
             return self.payload({'error':'unsupported_media_type','message':'請上傳 application/octet-stream。'},415)
         if not slots.acquire(blocking=False):
-            return self.payload({'message':'已有本機分析進行中，請稍後再試。'},429)
+            return self.payload({'error':'busy','message':'已有本機分析進行中，請稍後再試。'},429)
         try:
             query=parse_qs(request.query)
             route=query.get('kind',['auto'])[0]
             detection=None
             illumination=query.get('light',['unknown'])[0]
             red_profile=query.get('red',['official'])[0]
-            if (route not in ROUTES and route!='auto') or illumination not in ('unknown','ring','side') or red_profile not in ('official','local'):
+            if (route not in ROUTES and route!='auto') or illumination not in ILLUMINATIONS or red_profile not in AMES_RED_PROFILES:
                 raise ValueError('請選擇有效圖種與照明。')
             count=int(self.headers.get('Content-Length','0'))
+            maximum = 2*MAX_UPLOAD+8 if route=='photo_pair' else MAX_UPLOAD
+            if api_analysis and not 0<count<=maximum:
+                return self.payload({'error':'invalid_size','message':'單一檔案需小於 35 MB。'},413)
             display_name=query.get('name',['input'])[0][:200]
             testing=api_analysis or query.get('test',['0'])[0]=='1'
             self.connection.settimeout(30)
@@ -678,9 +736,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.payload(mask_api().analyzed(packet,display_name))
             self.payload(packet)
         except (subprocess.TimeoutExpired,TimeoutError):
-            self.payload({'message':'處理超時。請確認本機 Chrome 可啟動後再試。'},422)
-        except (BadZipFile,ValueError,OSError,RuntimeError,ParseError,Image.DecompressionBombError) as error:
-            self.payload({'message':str(error)},422)
+            self.payload({'error':'analysis_timeout','message':'處理超時。請確認本機 Chrome 可啟動後再試。'},
+                         504 if api_analysis else 422)
+        except RuntimeError as error:
+            self.payload({'error':'analysis_failed','message':str(error)},500 if api_analysis else 422)
+        except (BadZipFile,ValueError,OSError,ParseError,Image.DecompressionBombError) as error:
+            self.payload({'error':'invalid_request','message':str(error)},422)
         finally:
             slots.release()
 
@@ -691,13 +752,26 @@ def main():
     cli.add_argument('--ready-file',type=Path)
     cli.add_argument('--mask-store',type=Path)
     cli.add_argument('--test-store',type=Path)
+    cli.add_argument('--agent-control-file',type=Path)
     args=cli.parse_args()
+    agent_token = None
+    if args.agent_control_file is not None:
+        try:
+            agent_token = args.agent_control_file.read_text(encoding='ascii').strip()
+        except (OSError,UnicodeError):
+            cli.error('Unable to read the managed app control token.')
+        if not CONTROL_SECRET.fullmatch(agent_token):
+            cli.error('The managed app control token is invalid.')
     global mask_store,test_store
     if args.test_store:
         test_store=TestResultStore(args.test_store,COLORS)
     if args.mask_store:
         mask_store=MaskStore(args.mask_store)
     with ThreadingHTTPServer(('127.0.0.1',args.port),Handler) as server:
+        server.agent_token = agent_token
+        server.stopping = Event()
+        server.control_lock = Lock()
+        server.daemon_threads = agent_token is None
         url=f'http://127.0.0.1:{server.server_port}'
         if args.ready_file:
             staging=args.ready_file.with_suffix('.tmp')

@@ -11,6 +11,7 @@ __pycache__/
 # Local credentials and editor files
 .env
 .env.*
+/.agent-run/
 /.vscode/
 /.idea/
 

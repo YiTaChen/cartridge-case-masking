@@ -18,6 +18,7 @@ from mm_next.app.test_results import TestNameConflict, render_overlay
 
 PREFIX = '/api/v1'
 CASE_PATH = re.compile(r'/api/v1/cases/(test|mask)/([^/]+)(?:/(image|masks|overlay|operations|download)(?:/(red|cyan|green|drag|purple))?)?')
+TEST_ASSET_PATH = re.compile(r'/api/v1/cases/test/([^/]+)/(export|originals/([0-9]{1,9}))')
 DOCUMENTS = {
     'guide': ('mask-api-guide.md', 'text/plain; charset=utf-8'),
     'openapi.json': ('mask-api-openapi.json', 'application/json; charset=utf-8'),
@@ -72,6 +73,8 @@ def state_links(state, token=None):
     endpoints['masks'] = {layer: link(f'{path}/masks/{layer}', draft=draft) for layer in KEYS}
     if state['saved']:
         endpoints['download'] = f'{path}/download'
+        if state['collection'] == 'test':
+            endpoints['export'] = f'{path}/export'
     return dict(state, links=endpoints)
 
 
@@ -107,13 +110,24 @@ def describe(collection, record):
               'current': key in record['predicted'] or key in record['edited']}
         for key in KEYS
     }
-    return dict(collection=collection,id=identifier,name=record['name'],
+    result = dict(collection=collection,id=identifier,name=record['name'],
                 scope=record['scope'] if collection == 'mask' else record['route'],
                 width=record['width'],height=record['height'],revision=record['revision'],
                 saved=record['saved'] if collection == 'mask' else True,
                 updatedAt=record['updatedAt'],layers=layers,directionAnchor=record.get('directionAnchor','cyan'),
                 directionReference=record.get('directionReference'),
                 coordinateSpace='native-display-pixels',origin='top-left')
+    if collection == 'test':
+        statuses = record.get('layerStatus', {})
+        for key, layer in layers.items():
+            layer['status'] = statuses.get(key)
+        files = {entry['file']: entry for entry in record.get('originalFiles', [])}
+        path = case_path(collection, identifier)
+        originals = [dict(name=Path(member).name, sha256=files.get(member, {}).get('sha256'),
+                          url=f'{path}/originals/{index}')
+                     for index, member in enumerate(record['originals'])]
+        result.update(originals=originals, method=record['method'], illumination=record['illumination'])
+    return result
 
 
 def operation_layers(ops):
@@ -255,6 +269,20 @@ class MaskAPI:
                     maskCase=state_links(state,token),testDraft=packet['testDraft'],
                     links={'saveTest':f'{PREFIX}/cases/test','analysisZip':packet['download']})
 
+    def test_asset(self, identifier, action, index, query):
+        if action == 'export':
+            version = query.get('version', ['predicted'])[0]
+            split = query.get('split', ['unassigned'])[0]
+            data = self.test_store.export(identifier, version, split)
+            return Response(data, mime='application/zip', filename=f'{identifier}-{version}-{split}.zip')
+
+        originals = self.test_store.get(identifier)['originals']
+        if index >= len(originals):
+            raise APIFailure(404, 'original_missing', '找不到指定的上傳原檔。')
+        member = originals[index]
+        data, mime = self.test_store.read(identifier, member)
+        return Response(data, mime=mime, filename=Path(member).name)
+
     def request(self, method, path, query, body=None):
         try:
             return self._request(method,path,query,body)
@@ -278,7 +306,8 @@ class MaskAPI:
                                      coordinateSpace='native-display-pixels',origin='top-left',
                                      links={'cases':PREFIX+'/cases','guide':PREFIX+'/guide',
                                             'openapi':PREFIX+'/openapi.json','analyze':PREFIX+'/analyze',
-                                            'import':PREFIX+'/cases/import','detect':PREFIX+'/detect'}))
+                                            'import':PREFIX+'/cases/import','detect':PREFIX+'/detect',
+                                            'health':PREFIX+'/health','inputs':PREFIX+'/inputs'}))
             if path.removeprefix(PREFIX+'/') in DOCUMENTS:
                 file,mime = DOCUMENTS[path.removeprefix(PREFIX+'/')]
                 return Response((Path(__file__).parent/file).read_bytes(),mime=mime)
@@ -293,6 +322,10 @@ class MaskAPI:
                     rows.extend(state_links(summary('mask',row)) for row in self.mask_store.list())
                 rows.sort(key=lambda r:r['updatedAt'],reverse=True)
                 return Response({'cases':rows})
+            match = TEST_ASSET_PATH.fullmatch(path)
+            if match:
+                encoded, action, index = match.groups()
+                return self.test_asset(unquote(encoded), action, int(index) if index is not None else None, query)
         elif method == 'POST':
             if not isinstance(body,dict):
                 raise ValueError('請提供 JSON 物件。')

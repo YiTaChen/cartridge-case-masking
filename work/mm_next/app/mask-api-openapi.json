@@ -2,12 +2,12 @@
   "openapi": "3.1.0",
   "info": {
     "title": "本機遮罩 API",
-    "version": "1.0.0",
-    "description": "在原尺寸影像格網查看、試畫和儲存遮罩。"
+    "version": "1.1.0",
+    "description": "在本機辨識、分割、編輯及保存遮罩，並管理由自動化工具啟動的服務。"
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:8770/api/v1",
+      "url": "http://127.0.0.1:8766/api/v1",
       "description": "使用目前本機服務的連接埠"
     }
   ],
@@ -22,12 +22,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/ApiInfo"
                 }
               }
             }
           }
-        }
+        },
+        "operationId": "getApiInfo"
       }
     },
     "/cases": {
@@ -69,7 +70,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "listCases"
       }
     },
     "/cases/{collection}/{id}": {
@@ -127,7 +129,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "getCase"
       }
     },
     "/cases/{collection}/{id}/image": {
@@ -196,7 +199,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "getCaseImage"
       }
     },
     "/cases/{collection}/{id}/overlay": {
@@ -278,7 +282,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "getCaseOverlay"
       }
     },
     "/cases/{collection}/{id}/masks/{layer}": {
@@ -376,7 +381,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "getCaseMask"
       }
     },
     "/cases/{collection}/{id}/operations": {
@@ -460,7 +466,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "applyMaskOperations"
       }
     },
     "/cases/test": {
@@ -509,7 +516,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "saveTest"
       }
     },
     "/cases/import": {
@@ -562,7 +570,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "importMaskCase"
       }
     },
     "/analyze": {
@@ -627,6 +636,15 @@
               ],
               "default": "official"
             }
+          },
+          {
+            "name": "partnerName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Ring-light filename for photo_pair. The name parameter is the side-light filename."
           }
         ],
         "requestBody": {
@@ -638,7 +656,8 @@
                 "format": "binary"
               }
             }
-          }
+          },
+          "description": "Upload raw bytes for a single file. For photo_pair, send two big-endian uint32 lengths followed by the side-light and then ring-light bytes."
         },
         "responses": {
           "200": {
@@ -659,8 +678,79 @@
           },
           "422": {
             "$ref": "#/components/responses/Invalid"
+          },
+          "411": {
+            "description": "The request must include a fixed Content-Length",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The upload is empty or exceeds the size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The request must use application/octet-stream",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Both local analysis slots are busy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The analysis subprocess failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The managed app is stopping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The analysis timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
-        }
+        },
+        "operationId": "analyzeInput"
       }
     },
     "/guide": {
@@ -771,7 +861,8 @@
           "422": {
             "$ref": "#/components/responses/Invalid"
           }
-        }
+        },
+        "operationId": "downloadCase"
       }
     },
     "/detect": {
@@ -812,16 +903,335 @@
             }
           },
           "413": {
-            "description": "超過單檔 35 MiB 限制"
+            "description": "The upload is empty or exceeds the size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "415": {
-            "description": "媒體類型不符"
+            "description": "The request must use application/octet-stream",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "422": {
-            "description": "格式損毀或不支援"
+            "description": "Unsupported or invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "429": {
-            "description": "已有其他辨識進行中"
+            "description": "Both detection slots are busy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "A fixed Content-Length is required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The app is stopping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Check local app readiness",
+        "responses": {
+          "200": {
+            "description": "Ready to receive requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The managed app is stopping",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inputs": {
+      "get": {
+        "operationId": "listInputs",
+        "summary": "Discover supported analysis routes, examples, and limits",
+        "responses": {
+          "200": {
+            "description": "Route catalog and upload constraints",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputCatalog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/test/{id}/originals/{index}": {
+      "get": {
+        "operationId": "getTestOriginal",
+        "summary": "Download the exact uploaded bytes of a saved case",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱作為單一路徑片段，須 URL 編碼。"
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Zero-based index in the case originals array."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original bytes as uploaded",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Case or original unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid case identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/test/{id}/export": {
+      "get": {
+        "operationId": "exportTestMasks",
+        "summary": "Export a saved case in the COCO format",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "測試名稱作為單一路徑片段，須 URL 編碼。"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "predicted",
+                "edited"
+              ],
+              "default": "predicted"
+            }
+          },
+          {
+            "name": "split",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "train",
+                "valid",
+                "test",
+                "unassigned"
+              ],
+              "default": "unassigned"
+            }
+          }
+        ],
+        "description": "The edited export includes untouched predicted layers and is available after at least one edit.",
+        "responses": {
+          "200": {
+            "description": "COCO RLE、對位 PNG 及可用遮罩",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "找不到測試或所選編輯版本",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "版本或資料切分值無效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/status": {
+      "get": {
+        "operationId": "getManagedAppStatus",
+        "summary": "Check the identity and status of a managed app instance",
+        "security": [
+          {
+            "ManagedAppToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Managed status and server PID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedAppStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid managed app token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Managed app control is disabled for this manually started server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/shutdown": {
+      "post": {
+        "operationId": "shutdownManagedApp",
+        "summary": "Stop a managed server after in-flight requests finish",
+        "security": [
+          {
+            "ManagedAppToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Shutdown accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedAppStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid managed app token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Managed app control is disabled for this manually started server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1221,6 +1631,13 @@
           },
           "edited": {
             "type": "boolean"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Model-reported layer status for saved tests, independent of manual edits."
           }
         },
         "required": [
@@ -1316,6 +1733,28 @@
           },
           "links": {
             "$ref": "#/components/schemas/Links"
+          },
+          "originals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OriginalUpload"
+            }
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "specialized",
+              "gray",
+              "fusion"
+            ]
+          },
+          "illumination": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "ring",
+              "side"
+            ]
           }
         },
         "required": [
@@ -1404,6 +1843,9 @@
           },
           "error": {
             "type": "string"
+          },
+          "detection": {
+            "$ref": "#/components/schemas/InputDetection"
           }
         },
         "required": [
@@ -1498,6 +1940,244 @@
             }
           }
         }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "ready",
+              "stopping"
+            ]
+          },
+          "apiVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "apiVersion"
+        ]
+      },
+      "ApiInfo": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "string"
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shapes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coordinateSpace": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "apiVersion",
+          "collections",
+          "layers",
+          "operations",
+          "shapes",
+          "coordinateSpace",
+          "origin",
+          "links"
+        ]
+      },
+      "InputRoute": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "input": {
+            "enum": [
+              "raster",
+              "x3p",
+              "raster-pair",
+              "six-light-zip"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "input"
+        ]
+      },
+      "InputExample": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "credit": {
+            "type": "string"
+          },
+          "light": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "partnerUrl": {
+            "type": "string"
+          },
+          "partner_sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "file",
+          "url",
+          "sha256",
+          "credit"
+        ]
+      },
+      "InputCatalog": {
+        "type": "object",
+        "properties": {
+          "routes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InputRoute"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InputExample"
+            }
+          },
+          "maxUploadBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxImagePixels": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minRasterSide": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rasterFormats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "illumination": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "amesRedProfiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "routes",
+          "examples",
+          "maxUploadBytes",
+          "maxImagePixels",
+          "minRasterSide",
+          "rasterFormats",
+          "illumination",
+          "amesRedProfiles"
+        ]
+      },
+      "OriginalUpload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "sha256"
+        ]
+      },
+      "ManagedAppStatus": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "running",
+              "stopping"
+            ]
+          },
+          "pid": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "status",
+          "pid"
+        ]
       }
     },
     "responses": {
@@ -1530,6 +2210,13 @@
             }
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "ManagedAppToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Private token provisioned by the local lifecycle CLI."
       }
     }
   }
