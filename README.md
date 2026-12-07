@@ -10,6 +10,12 @@ The GitHub demo contains **five specimens across eleven analysis routes**. Examp
 
 *The running workbench showing the bundled Ames I K030iK2 assignment grayscale snapshot and four predicted mask layers.*
 
+## Problem and approach
+
+Reviewing cartridge-case scans often involves tracing the same kinds of marks across many images, checking each outline, and keeping the source scans and masks together. The workbench generates an editable first pass and saves the original upload, initial prediction, and any corrections in a case that can be reopened or exported.
+
+The browser and local API work with the same saved cases. An AI agent can prepare a set of scans for review, and a person can open the results in the workbench to inspect and refine individual masks. [AI agent integration](#ai-agent-integration)
+
 ## Workbench features
 
 - **Analyze scans and photos.** Upload a grayscale scan, a rendered surface image, a reflectance photo, or a native X3P height measurement. The workbench can detect the input type, and you can choose the analysis mode yourself when needed.
@@ -145,6 +151,8 @@ The original workbench source code and documentation are available under the [MI
 
 ## AI agent integration
 
-An AI agent can clone the public repository, install the dependencies, and run a local workbench without opening the web interface. The lifecycle CLI returns the server URL and can stop the instance the agent started. The `/api/v1` endpoints let the agent detect the input type, generate masks, inspect or preview and commit corrections, save and reopen cases, and download original uploads or COCO exports. [AI agent guide and runnable example](AGENTS.md) · [OpenAPI specification](work/mm_next/app/mask-api-openapi.json)
+An AI agent can start a local instance with the lifecycle CLI, submit scans one at a time through `/api/v1`, and save each result under a case name. It can retrieve individual mask layers, preview a correction before committing it, and download the original uploads, result ZIP, or COCO annotations. The CLI can stop the instance when the run is complete.
+
+Revision checks protect newer edits from stale requests when a reviewer and an agent work on the same case. [AI agent guide and runnable example](AGENTS.md) · [OpenAPI specification](work/mm_next/app/mask-api-openapi.json)
 
 > Clone this repository and follow `AGENTS.md`. Generate masks for the 9 mm images I provide, save each result, report the saved locations and layers that need review, and stop the workbench when finished.
