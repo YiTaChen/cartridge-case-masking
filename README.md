@@ -1,14 +1,14 @@
 # Cartridge Case Mask Workbench
 
-(This project supports AI agent workflows. See [AGENTS.md](AGENTS.md) for setup and API usage.)
-
-A local research application for segmenting 9 mm cartridge case head scans. The assignment baseline is to isolate the inner primer area and firing-pin impression from the surrounding case head. The workbench displays the input, available manual annotations, and predictions side by side. Each output layer can be inspected independently and exported as a binary mask in the display image’s pixel grid.
-
-The GitHub demo contains **five specimens across eleven analysis routes**. Examples include licensed Ames and NIST measurements and the project’s own simulations. The [sample source and reuse notes](docs/DATA_SOURCES.md) identify the source of each image and reference mask.
+A local image segmentation workbench for 9 mm cartridge-case scans. Generate editable masks for the primer region and firing-pin marks, review them alongside the original scan, and export the results.
 
 ![Running workbench showing an assignment grayscale image and its predicted mask layers](docs/images/interface.png)
 
 *The running workbench showing the bundled Ames I K030iK2 assignment grayscale snapshot and four predicted mask layers.*
+
+(This project supports AI agent workflows. See [AGENTS.md](AGENTS.md) for setup and API usage.)
+
+The GitHub demo contains **five specimens across eleven analysis routes**. Examples include licensed Ames and NIST measurements and the project’s own simulations. The [sample source and reuse notes](docs/DATA_SOURCES.md) identify the source of each image and reference mask.
 
 ## Problem and approach
 
