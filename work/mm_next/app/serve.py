@@ -423,6 +423,9 @@ class Handler(BaseHTTPRequestHandler):
         if re.fullmatch(r'/examples/[a-z0-9][a-z0-9_.-]{0,80}',path):
             asset=HERE/'examples'/path.rsplit('/',1)[1]
             if asset.is_file() and asset.name!='catalog.json':
+                preview=re.fullmatch(r'route-([a-z_]+)\.webp',asset.name)
+                if preview and preview[1] in ROUTES:
+                    return self.send(asset.read_bytes(),'image/webp')
                 return self.send(asset.read_bytes(),'application/octet-stream',download_name=asset.name)
         if re.fullmatch(r'/download/[a-f0-9]{32}',path):
             with results_lock:

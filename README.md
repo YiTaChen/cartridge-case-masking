@@ -22,7 +22,7 @@ python work/mm_next/app/serve.py --port 8766
 Open [the local workbench](http://127.0.0.1:8766/) and choose one of its three workspaces.
 
 - **Browse existing files** opens the bundled comparison library. Search by case ID or filter by data group.
-- **Upload a new file** starts analysis after you choose or drop a file. Uncertain detections wait for a route selection. Paired reflectance waits for both photos. You can also run a bundled example, download the output before saving, save the full result for later, or choose **Save and edit** to save it and open the mask editor.
+- **Upload a new file** starts analysis after you choose or drop a file. When the type is uncertain, choose from illustrated examples with any suggested matches shown first. **Image type examples** is also available next to the upload settings. Paired reflectance waits for both photos. You can also run a bundled example, download the output before saving, save the full result for later, or choose **Save and edit** to save it and open the mask editor.
 - **Saved results & editing** brings together saved analyses, saved mask sets, and the mask editor. Reopen a result to review its layers or continue editing.
 
 The language selector offers Traditional Chinese, English, and Canadian French. The server binds to loopback and processes scans locally. The default Chrome path is the macOS application path. For Linux or a different installation, set `V12_CHROME_BINARY` to the browser executable before starting the app.

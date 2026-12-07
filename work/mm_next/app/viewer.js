@@ -293,6 +293,17 @@ const supportedFiles = supportedImages + ",.x3p,.zip";
 const routeLabels = new Map([...kind.options].filter(option => option.value !== "auto")
   .map(option => [option.value, option]));
 const routeLabel = route => routeLabels.get(route)?.textContent || "";
+const kindPicker = get("kind-picker");
+const kindPickerToggle = get("kind-picker-toggle");
+const kindPickerOptions = get("kind-picker-options");
+const routeExampleNotes = {
+  height: "原生高度量測檔",
+  ames_height: "Ames 相容量測檔",
+  height_palette: "顏色表示高度",
+  photo_pair: "同一枚檢體的兩張照片",
+  synthetic_single_low_fp: "與單張仿真使用同樣的輸入",
+  synthetic_multilight: "六張影像與照明設定"
+};
 const detections = new WeakMap();
 const maximum = 35 * 1024 * 1024;
 const methods = {specialized: "圖種專用", gray: "既有灰階", fusion: "邊界融合"};
@@ -378,6 +389,7 @@ function updateAnalysisControls() {
   get("route-help").textContent = routeHelp.join(" ");
   button.disabled = predictionRunning || !canAnalyze(route);
   button.hidden = button.disabled;
+  kindPickerOptions.disabled = predictionRunning;
 }
 
 function actionButton(label, action) {
@@ -389,6 +401,67 @@ function actionButton(label, action) {
   return control;
 }
 
+function renderKindPicker() {
+  const prediction = detections.get(file.files[0])?.prediction;
+  const suggestions = kind.value === "auto" && prediction?.kind === null ? prediction.alternatives : [];
+  const suggested = new Set(suggestions.map(option => option?.kind).filter(route => routeLabels.has(route)));
+  const layout = [document.documentElement.lang, ...suggested].join(" ");
+  if (kindPickerOptions.dataset.layout === layout) return;
+  kindPickerOptions.dataset.layout = layout;
+
+  const cards = [...new Set([...suggested, ...routeLabels.keys()])].map(route => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "secondary kind-card";
+    card.dataset.route = route;
+    card.addEventListener("click", () => selectKind(route));
+
+    const preview = document.createElement("img");
+    preview.className = "kind-card-preview";
+    preview.alt = "";
+    preview.src = `/examples/route-${route}.webp`;
+
+    const title = document.createElement("span");
+    title.className = "kind-card-name";
+    title.textContent = routeLabel(route);
+    card.append(preview, title);
+    if (routeExampleNotes[route]) {
+      const note = document.createElement("span");
+      note.className = "kind-card-note";
+      note.textContent = t(routeExampleNotes[route]);
+      card.append(note);
+    }
+    if (suggested.has(route)) {
+      const badge = document.createElement("span");
+      badge.className = "kind-card-suggested";
+      badge.textContent = t("建議");
+      card.append(badge);
+    }
+    return card;
+  });
+  const focusedRoute = kindPickerOptions.contains(document.activeElement) ? document.activeElement.dataset.route : undefined;
+  kindPickerOptions.replaceChildren(...cards);
+  if (focusedRoute) cards.find(card => card.dataset.route === focusedRoute)?.focus();
+}
+
+function showKindPicker(open) {
+  if (!open && kindPicker.contains(document.activeElement)) kindPickerToggle.focus();
+  kindPicker.hidden = !open;
+  kindPickerToggle.setAttribute("aria-expanded", String(open));
+  if (open) renderKindPicker();
+}
+
+function revealAmbiguousKind(prediction) {
+  if (kind.value === "auto" && prediction?.kind === null) showKindPicker(true);
+}
+
+kindPickerToggle.addEventListener("click", () => showKindPicker(kindPicker.hidden));
+kindPicker.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  showKindPicker(false);
+});
+
 function updateDetection() {
   const selected = file.files[0];
   const status = selected && detections.get(selected);
@@ -397,6 +470,7 @@ function updateDetection() {
   const summary = get("kind-detection-summary");
   const reason = get("kind-detection-reason");
   const actions = get("kind-detection-actions");
+  if (!kindPicker.hidden) renderKindPicker();
   box.hidden = !selected;
   reason.hidden = true;
   actions.hidden = true;
@@ -454,11 +528,11 @@ function updateDetection() {
     .filter(Boolean).join(" · ");
   reason.hidden = !reason.textContent;
   if (!result.kind) {
-    for (const option of result.alternatives || []) {
-      if (!routeLabels.has(option.kind)) continue;
-      actions.append(actionButton(t("選擇 {route}", {route: routeLabel(option.kind)}), () => selectKind(option.kind)));
-    }
-    actions.hidden = !actions.childElementCount;
+    actions.append(actionButton(t("前往圖種範例"), () => {
+      showKindPicker(true);
+      kindPickerOptions.querySelector(".kind-card")?.focus();
+    }));
+    actions.hidden = false;
   }
 }
 
@@ -490,6 +564,7 @@ async function detect(selected, state) {
   activeDetection = undefined;
   updateAnalysisControls();
   updateDetection();
+  revealAmbiguousKind(state.prediction);
   if (kind.value === "auto") analyzeSelected();
 }
 
@@ -519,11 +594,13 @@ function selectKind(next) {
     return;
   }
   kind.value = selectedKind = next;
+  showKindPicker(false);
   if (selected && !reuseResult) {
     window.TestWorkspace.clearPrediction();
     window.AnalysisWorkspace.clearPrediction();
   }
   refreshInputRoute();
+  revealAmbiguousKind(detections.get(selected)?.prediction);
   if (!reuseResult) analyzeSelected();
 }
 
@@ -969,6 +1046,7 @@ async function run(action) {
 
 window.AnalysisWorkspace = {
   inputChanged() {
+    showKindPicker(false);
     refreshInputRoute();
     analyzeSelected();
   },
@@ -1006,6 +1084,7 @@ sampleButton.addEventListener("click", () => {
   const active = examples[Number(get("sample").value)];
   if (!active) return;
   run(async () => {
+    showKindPicker(false);
     file.value = "";
     partner.value = "";
     window.TestWorkspace.nameExample(active.file);

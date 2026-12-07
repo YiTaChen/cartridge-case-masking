@@ -146,11 +146,19 @@
               </select>
             </label>
           </div>
+          <button id="kind-picker-toggle" class="secondary kind-picker-toggle" type="button" aria-expanded="false" aria-controls="kind-picker" data-i18n>圖種範例</button>
           <p class="route-help" id="route-help"></p>
           <p class="route-help" id="red-help" data-i18n hidden>局部紅以原 JPEG 人工標註配準後的遮罩為參照。保留組只有 1 枚可評陽性。</p>
           <div class="upload-actions"><button id="submit" type="button" data-i18n hidden>重新分析</button></div>
         </div>
       </div>
+      <section id="kind-picker" class="kind-picker" aria-labelledby="kind-picker-title" hidden>
+        <div class="kind-picker-heading">
+          <h3 id="kind-picker-title" data-i18n>依範例選擇圖種</h3>
+          <p class="route-help" data-i18n>請一併比對影像外觀與原始檔案格式。</p>
+        </div>
+        <fieldset id="kind-picker-options" class="kind-picker-grid" aria-labelledby="kind-picker-title"></fieldset>
+      </section>
       <p id="status" class="notice" role="status" aria-live="polite"></p>
     </form>
     <div id="sample-box" class="samples toolbar" hidden>

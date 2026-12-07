@@ -7,3 +7,5 @@
 - **Browser runtime.** The bundled ONNX Runtime Web assets retain their published license and third-party notices in [the offline model directory](../outputs/9mm_灰階模型_本機執行/).
 
 The [example catalog](../work/mm_next/app/examples/catalog.json) records the input names, credits, and SHA-256 checksums used by the app. The curated comparison library contains previews, available registered references, and model masks. The [model manifest](../MODEL_SHA256.json) records SHA-256 digests for the shipped model assets and selected inference configurations. Research downloads, local uploads, and individual working results are managed separately from the runnable project.
+
+The image-type guide uses thumbnails derived from Ames I K030iK2, Cary Persistence CWCC0005, K295xY3 from the grayscale comparison library, and the two simulation examples above. The generic X3P, grayscale relief, and false-colour height thumbnails also use NIST E3 records. The single-view previews are resized for display, and the paired and six-light previews assemble the relevant views.
