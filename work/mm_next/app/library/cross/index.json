@@ -242,8 +242,8 @@
       "layer": "cyan",
       "input": "relief-gray-display.webp",
       "current": "relief-gray-cyan.png",
-      "currentPixels": 49046,
-      "currentStatus": "candidate",
+      "currentPixels": 0,
+      "currentStatus": "review_flat_center",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
       "reference": null,
@@ -314,7 +314,7 @@
       "layer": "green",
       "input": "ames-relief-display.webp",
       "current": "ames-relief-green.png",
-      "currentPixels": 4091,
+      "currentPixels": 10270,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -387,7 +387,7 @@
       "input": "height-palette-display.webp",
       "current": "height-palette-red.png",
       "currentPixels": 0,
-      "currentStatus": "candidate",
+      "currentStatus": "insufficient_native_evidence",
       "currentLabel": "正式灰階 · 預測",
       "currentPixelGrid": "native",
       "reference": null,
@@ -405,7 +405,7 @@
       "input": "height-palette-display.webp",
       "current": "height-palette-green.png",
       "currentPixels": 0,
-      "currentStatus": "candidate",
+      "currentStatus": "insufficient_native_evidence",
       "currentLabel": "正式灰階 · 預測",
       "currentPixelGrid": "native",
       "reference": null,
@@ -422,8 +422,8 @@
       "layer": "cyan",
       "input": "height-palette-display.webp",
       "current": "height-palette-cyan.png",
-      "currentPixels": 4759,
-      "currentStatus": "candidate",
+      "currentPixels": 0,
+      "currentStatus": "insufficient_native_evidence",
       "currentLabel": "正式灰階 · 預測",
       "currentPixelGrid": "native",
       "reference": null,
@@ -441,7 +441,7 @@
       "input": "height-palette-display.webp",
       "current": "height-palette-drag.png",
       "currentPixels": 0,
-      "currentStatus": "candidate",
+      "currentStatus": "insufficient_native_evidence",
       "currentLabel": "正式灰階 · 預測",
       "currentPixelGrid": "native",
       "reference": null,
@@ -566,7 +566,7 @@
       "layer": "red",
       "input": "photo-pair-display.webp",
       "current": "photo-pair-red.png",
-      "currentPixels": 1049939,
+      "currentPixels": 1116566,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -602,7 +602,7 @@
       "layer": "cyan",
       "input": "photo-pair-display.webp",
       "current": "photo-pair-cyan.png",
-      "currentPixels": 326378,
+      "currentPixels": 351903,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -656,7 +656,7 @@
       "layer": "red",
       "input": "synthetic-single-display.webp",
       "current": "synthetic-single-red.png",
-      "currentPixels": 5986,
+      "currentPixels": 6371,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -664,7 +664,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.9521542880590891
+      "dice": 0.9797931583134447
     },
     {
       "group": "cross-synthetic",
@@ -674,7 +674,7 @@
       "layer": "green",
       "input": "synthetic-single-display.webp",
       "current": "synthetic-single-green.png",
-      "currentPixels": 259,
+      "currentPixels": 209,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -682,7 +682,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.7581395348837209
+      "dice": 0.8578947368421053
     },
     {
       "group": "cross-synthetic",
@@ -692,7 +692,7 @@
       "layer": "cyan",
       "input": "synthetic-single-display.webp",
       "current": "synthetic-single-cyan.png",
-      "currentPixels": 455,
+      "currentPixels": 391,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -700,7 +700,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.9144893111638955
+      "dice": 0.9254498714652957
     },
     {
       "group": "cross-synthetic",
@@ -710,7 +710,7 @@
       "layer": "drag",
       "input": "synthetic-single-display.webp",
       "current": "synthetic-single-drag.png",
-      "currentPixels": 103,
+      "currentPixels": 129,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -718,7 +718,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.5551330798479087
+      "dice": 0.740484429065744
     },
     {
       "group": "cross-synthetic",
@@ -728,7 +728,7 @@
       "layer": "purple",
       "input": "synthetic-single-display.webp",
       "current": "synthetic-single-purple.png",
-      "currentPixels": 141,
+      "currentPixels": 182,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -736,7 +736,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.8961038961038961
+      "dice": 0.9054441260744985
     },
     {
       "group": "cross-synthetic",
@@ -746,7 +746,7 @@
       "layer": "red",
       "input": "synthetic-single-low-fp-display.webp",
       "current": "synthetic-single-low-fp-red.png",
-      "currentPixels": 5027,
+      "currentPixels": 5269,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -782,7 +782,7 @@
       "layer": "cyan",
       "input": "synthetic-single-low-fp-display.webp",
       "current": "synthetic-single-low-fp-cyan.png",
-      "currentPixels": 110,
+      "currentPixels": 99,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -836,7 +836,7 @@
       "layer": "red",
       "input": "synthetic-multilight-display.webp",
       "current": "synthetic-multilight-red.png",
-      "currentPixels": 6214,
+      "currentPixels": 6286,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -844,7 +844,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.9759123499556916
+      "dice": 0.9848618342010412
     },
     {
       "group": "cross-synthetic",
@@ -854,7 +854,7 @@
       "layer": "green",
       "input": "synthetic-multilight-display.webp",
       "current": "synthetic-multilight-green.png",
-      "currentPixels": 111,
+      "currentPixels": 214,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -862,7 +862,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.7163120567375887
+      "dice": 0.7896103896103897
     },
     {
       "group": "cross-synthetic",
@@ -890,7 +890,7 @@
       "layer": "drag",
       "input": "synthetic-multilight-display.webp",
       "current": "synthetic-multilight-drag.png",
-      "currentPixels": 143,
+      "currentPixels": 184,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -898,7 +898,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.8844884488448845
+      "dice": 0.9069767441860465
     },
     {
       "group": "cross-synthetic",
@@ -908,7 +908,7 @@
       "layer": "purple",
       "input": "synthetic-multilight-display.webp",
       "current": "synthetic-multilight-purple.png",
-      "currentPixels": 191,
+      "currentPixels": 162,
       "currentStatus": "candidate",
       "currentLabel": "程式預測",
       "currentPixelGrid": "native",
@@ -916,7 +916,7 @@
       "referenceLabel": "仿真生成的逐像素真值",
       "predictionView": true,
       "predictionProfile": "default",
-      "dice": 0.888268156424581
+      "dice": 0.9240121580547113
     }
   ]
 }

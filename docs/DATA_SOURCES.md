@@ -22,3 +22,9 @@ The open-access archive from the third-party cartridge-case annotation project i
 ## Runtime attribution
 
 The bundled ONNX Runtime Web assets retain their published license and third-party notices. The grayscale preprocessor also retains the Pillow license for its Pillow-derived bilinear resize implementation. The notices are in the [offline model directory](../outputs/9mm_灰階模型_本機執行/). The [model manifest](../MODEL_SHA256.json) records checksums of the shipped inference assets.
+
+## Assignment grayscale fine masks
+
+The drag model used 252 reviewed positive training specimens. The aperture-shear model used 114 reviewed training specimens. The references include retained public labels and traceable case-by-case revisions. [Source annotation project](https://github.com/jinoAlgon/Cartridge-Case-Image-Analysis-Project)
+
+Six source groups were held out during this round. With reference masks locked before evaluation, mean Dice on original images was 84.94% for drag (115 positive specimens) and 77.49% for aperture shear (68 positive specimens). Across these original scans, 49 drag masks and one aperture-shear mask reached 90% Dice. Both test cohorts contain only confirmed positives, so these results do not estimate the false-positive rate on cases without a mark. Some held specimens appeared in historical evaluations of earlier components.

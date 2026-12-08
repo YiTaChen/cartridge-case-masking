@@ -314,7 +314,7 @@ const help = {
   ames_height: "適用 Ames 量測樣式。紅色可選官方環帶或局部研究候選，其他色層依個別證據標示。",
   relief_gray: "一般浮雕可提供外觀候選，照明與來源會影響輪廓。",
   ames_relief: "適用 Ames 樣式斜光浮雕，直接從圖中可見輪廓辨識。",
-  height_palette: "未知色階無法還原高度。可查看灰階分支，專用分支保留未評估。",
+  height_palette: "已知色階可換算成相對高度。其他色階使用灰階分析。",
   photo: "請選擇拍攝光源。紅、青為照片中的粗區域，局部痕跡單獨標示。",
   photo_pair: "使用同一枚、同一側的側光與環光原始照片。配準證據不足時保留單張側光結果。",
   synthetic_single: "適用受控仿真圖樣。仿真標註與真實樣本的證據範圍不同。",
@@ -983,7 +983,7 @@ async function submit(primary, ring, route, illumination, redProfile, credit, na
   if (!response.ok) throw new Error(attempt.message || "執行失敗。");
   return {
     ...attempt, human: await human,
-    primaryMethod: ["height_palette", "assignment_gray"].includes(route) ? "gray" : "specialized", credit
+    primaryMethod: attempt.primaryMethod, credit
   };
 }
 

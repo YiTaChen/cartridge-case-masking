@@ -240,7 +240,7 @@ def green_structure(z, seen, core, radius, angle, halo):
                                                'angular_arc_fraction':support}
 
 
-def predict(image, valid=None):
+def _predict_previous(image, valid=None):
     """Return same-grid masks, heuristic evidence scores, and per-layer statuses."""
     image = np.asarray(image, dtype=np.float32)
     if image.ndim != 2:
@@ -309,6 +309,25 @@ def predict(image, valid=None):
     return masks | {'statuses':statuses, 'confidence':confidence, 'diagnostics':diagnostics}
 
 
+def predict(image, valid=None, xy_spacing=None):
+    """Segment the native height grid and recover a measured face around an observable basin."""
+    result = _predict_previous(image, valid)
+    if result['red'].any():
+        return result
+    if __package__:
+        from .face_recovery import recover_plateau
+    else:
+        from face_recovery import recover_plateau
+    finite = np.isfinite(image) if valid is None else valid
+    candidate = recover_plateau(image, finite, xy_spacing)
+    if candidate is not None:
+        result['red'] = candidate
+        result['statuses']['red'] = 'annular_breech_face_roi_candidate'
+        result['confidence']['red'] = None
+        result['diagnostics']['red_method'] = 'measured_plateau_and_central_rim'
+    return result
+
+
 def main():
     """Export a single X3P file to an explicit directory."""
     import argparse
@@ -322,7 +341,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     height, valid, metadata = read_x3p(args.x3p)
-    result = predict(height, valid)
+    result = predict(height, valid, metadata['xy_spacing_metadata'])
     args.output.mkdir(parents=True, exist_ok=True)
     preview, percentiles = height_gray(height, valid)
     Image.fromarray(preview).save(args.output / 'height_gray.png')

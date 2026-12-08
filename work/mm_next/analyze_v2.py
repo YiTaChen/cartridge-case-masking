@@ -108,7 +108,7 @@ def run_algorithm(path, route, illumination, partner=None, red_profile='official
         from multimodal.height.segment import predict
         inspect_x3p(path)
         grid, valid, meta = read_x3p(path)
-        result = predict(grid, valid)
+        result = predict(grid, valid, meta['xy_spacing_metadata'])
         statuses, confidence = result['statuses'], result['confidence']
         masks = {key: result[key] for key in report.KEYS}
         gray, bounds = height_gray(grid, valid)
@@ -149,7 +149,8 @@ def run_algorithm(path, route, illumination, partner=None, red_profile='official
         classify_layers(masks, statuses, scopes, '反射照片局部候選 · 待複核', ('green', 'drag'))
         if route == 'photo_pair':
             ring = np.asarray(raster(partner).convert('L'))
-            paired = predict_pair(ring, gray)
+            from photo_robust import pair_masks
+            paired = pair_masks(packet, predict_pair(ring, gray))
             diag['pairRegistration'] = paired['diagnostics']
             if paired['diagnostics'].get('pair_used'):
                 for key in ('red','cyan'):
@@ -168,14 +169,16 @@ def run_algorithm(path, route, illumination, partner=None, red_profile='official
             pixels = frame.working(pixels)
 
     if domain == 'synthetic':
-        from mm_next.synthetic.orientation import predict_upload, turned_lighting
+        from mm_next.synthetic.orientation import turned_lighting
+        from mm_next.synthetic.surface_net import predict_selected
         trial = route == 'synthetic_single_low_fp'
         model_mode = 'synthetic_single' if trial else route
         analysis_light, analysis_views = metadata, views
         if frame is not None and views is not None:
             analysis_light = turned_lighting(metadata, frame.angle)
             analysis_views = [frame.working(view) for view in views]
-        packet = predict_upload(pixels, model_mode, metadata=analysis_light, views=analysis_views, include_trial=trial)
+        packet = predict_selected(pixels, model_mode, metadata=analysis_light, views=analysis_views,
+                                  include_trial=trial)
         masks, statuses = packet['masks'], packet['status']
         confidence = packet.get('confidence', {})
         diag = dict(packet['diagnostics'], lighting=metadata)
@@ -219,11 +222,22 @@ def run_algorithm(path, route, illumination, partner=None, red_profile='official
                           purple='作業示例中的中央凹區外觀 · 剪切成因待複核')
             statuses['green'] = statuses['purple'] = 'review'
         else:
-            packet = predict(pixels, mode=route)
+            packet = None
+            if route == 'height_palette':
+                from mm_next.app.relative_palette import predict as recover_relative_height
+                packet = recover_relative_height(pixels)
+                if packet is not None:
+                    validity = packet['validity']
+            if packet is None:
+                packet = predict(pixels, mode=route)
             masks, statuses = packet['masks'], packet['status']
             confidence = packet.get('confidence', {})
             diag = dict(packet['diagnostics'])
-            classify_layers(masks, statuses, scopes, '既有浮雕局部候選')
+            if diag.get('method') == 'verified_relative_height_palette':
+                classify_layers(masks, statuses, scopes, '已知色階的相對高度候選')
+                scopes['red'] = '已知色階的端面分析環帶候選'
+            else:
+                classify_layers(masks, statuses, scopes, '既有浮雕局部候選')
         if route == 'ames_relief':
             diag.update(promote_ames(domain, pixels, validity, masks, statuses, confidence, scopes, red_profile))
             constrain(route, pixels, None, masks, statuses, confidence, scopes, diag)
@@ -233,11 +247,20 @@ def run_algorithm(path, route, illumination, partner=None, red_profile='official
             gray = np.asarray(Image.fromarray(pixels).convert('L'), dtype=np.float32) / 255
             review_upload(route, gray,
                           masks, statuses, confidence, scopes, diag, review_annulus=red_profile == 'official')
+        if route == 'relief_gray' and result is None:
+            from mm_next.app.relief_profile import apply as refine_relief_core
+            from mm_next.app.relief_support import apply as exclude_missing_surface
+            refine_relief_core(pixels, masks, statuses, confidence, scopes, diag)
+            exclude_missing_surface(pixels, masks, statuses, confidence, scopes, diag)
         if route == 'ames_relief':
             diag['greenAngularCoverage'] = green_coverage(masks.get('cyan'), masks.get('green'), validity)
     if frame is not None:
         masks = {key:frame.restore(mask) for key, mask in masks.items()}
         diag['rotationFrame'] = {'workingSize':list(frame.shape[::-1]),'sourceSize':list(source.size)}
+    if route == 'ames_relief':
+        from mm_next.app.relief_local import apply as refine_local_layers
+        refine_local_layers(source, frame, masks, statuses, confidence, scopes, diag)
+        diag['greenAngularCoverage'] = green_coverage(masks.get('cyan'), masks.get('green'), validity)
     return source, masks, statuses, confidence, scopes, diag, validity
 
 
@@ -299,7 +322,9 @@ def make_case(path, out, route, illumination='unknown', partner=None, red_profil
           'display':str(display),'original':str(path),'input_dimensions':[image.width,image.height],
           'baseline_conversion':'有效高度 p1 到 p99 映射為灰階' if domain=='height' else 'Pillow Rec.601 luminance',
           'masks':files,'statuses':statuses,'confidence':confidence,'layerScopes':scopes,
-          'validity_mask':str(validity) if validity else None}
+          'validity_mask':str(validity) if validity and route != 'height_palette' else None}
+    if validity and route == 'height_palette':
+        data['relative_height_support'] = str(validity)
     if retained_single is not None:
         prior = out/'primary-specialized'/'drag.png'
         prior.parent.mkdir()
@@ -360,6 +385,17 @@ def main():
         run=output/'replay'
         prepare([manifest],run)
         subprocess.run([sys.executable,str(OLD/'baseline/run.py'),str(run),'--shards','1'],check=True)
+        if route == 'assignment_gray':
+            from mm_next.app.assignment_cyan_frame import recover_rotated_layers
+            frame_result = recover_rotated_layers(manifest, run)
+            from mm_next.app.assignment_fine import rewrite_replay
+            details = output / 'diagnostics.json'
+            payload = json.loads(details.read_text())
+            if frame_result is not None:
+                payload['expandedMatteLayers'] = frame_result
+                payload['expandedMatteCyan'] = dict(frame_result, applied='cyan' in frame_result.get('restoredLayers', {}))
+            payload['assignmentFineMarks'] = rewrite_replay(manifest, run)
+            details.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + '\n')
         gray_fusion=json.loads((OLD/'calibrated_fusion.json').read_text())
         if route == 'synthetic_single_low_fp':
             row = json.loads((run/'manifest.json').read_text())[0]

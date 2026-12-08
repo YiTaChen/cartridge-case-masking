@@ -279,7 +279,9 @@ def collect(out):
             drag_fill=files[f'{method}/drag.png'] if anchor=='cyan' else None
             layers['drag'][method]['image']=overlay(np.asarray(orig),drag_fill,
                                                    size,COLORS['drag'],direction)
-    primary='gray' if manifest['mode'] in ('height_palette','assignment_gray') else 'specialized'
+    use_gray = manifest['mode'] == 'assignment_gray' or (
+        manifest['mode'] == 'height_palette' and diagnostics.get('method') != 'verified_relative_height_palette')
+    primary = 'gray' if use_gray else 'specialized'
     primary_masks={key:files[f'{primary}/{key}.png'] for key in KEYS if f'{primary}/{key}.png' in files}
     buffered=BytesIO()
     with ZipFile(buffered,'w',ZIP_DEFLATED) as archive:
@@ -296,6 +298,8 @@ def collect(out):
             archive.write(prior,'primary-specialized/drag.png')
         archive.writestr('diagnostics.json',json.dumps(dict(diagnostics,dragDirection=directions),
                                                       ensure_ascii=False,indent=2))
+        if manifest['mode'] == 'height_palette' and (out/'valid.png').is_file():
+            archive.write(out/'valid.png', 'relative-height-support.png')
         archive.writestr('evaluation.json',json.dumps([{k:v for k,v in row.items() if k!='fusionPath'}
                                                       for row in stage],ensure_ascii=False,indent=2))
         stream=BytesIO()
@@ -311,7 +315,7 @@ def collect(out):
     return {'images':{'original':preview(orig),'grayInput':preview(gray)},'layers':layers,
             'aspect':f'{size[0]} / {size[1]}','dimensions':[shape[1],shape[0]],'route':manifest['routeLabel'],
             'pair':{'used':bool(pair.get('pair_used')),'agreement':pair.get('agreement')} if pair else None,
-            'fineReleased':diagnostics.get('fineReleased',[]),
+            'primaryMethod':primary, 'fineReleased':diagnostics.get('fineReleased',[]),
             'singleBlueTrial':diagnostics.get('singleBlueTrial'),
             'dragDirection':directions, 'dragDirectionAnchor':direction_anchor,
             'dragDirectionReference':direction_reference}, buffered.getvalue()
@@ -717,7 +721,7 @@ class Handler(BaseHTTPRequestHandler):
                 while len(results)>12 or sum(map(len,results.values()))>RESULT_LIMIT:
                     results.popitem(last=False)
             packet['download']='/download/'+token
-            method='gray' if route in ('height_palette','assignment_gray') else 'specialized'
+            method=packet['primaryMethod']
             packet['kind']=route
             if detection:
                 packet['detection']=detection
@@ -732,7 +736,6 @@ class Handler(BaseHTTPRequestHandler):
                                              direction_reference=reference))
                 packet['testDraft']=token
             if api_analysis:
-                packet['primaryMethod']=method
                 return self.payload(mask_api().analyzed(packet,display_name))
             self.payload(packet)
         except (subprocess.TimeoutExpired,TimeoutError):

@@ -1,6 +1,13 @@
 "use strict";
 
 window.I18n.add({
+  "已知色階的相對高度候選": ["Candidate region from calibrated relative heights", "Région candidate issue des hauteurs relatives étalonnées"],
+  "已知色階的端面分析環帶候選": ["Candidate annular breech face ROI from relative heights", "Région d’intérêt annulaire de la tranche de culasse estimée à partir des hauteurs relatives"],
+  "浮雕凹區內緣候選 · 依配對高度的局部影像特徵校正": ["Candidate inner depression boundary refined using local relief features learned from paired height scans", "Contour interne possible de la dépression, affiné au moyen de caractéristiques locales apprises sur des relevés de hauteur appariés"],
+  "Ames 浮雕孔緣局部方向紋理候選": ["Candidate aperture shear from directional texture on the Ames relief", "Cisaillement possible au bord de l’orifice, repéré par la texture directionnelle du relief Ames"],
+  "Ames 浮雕局部輪廓與拖痕融合候選": ["Candidate firing pin drag from local contours on the Ames relief", "Trace de glissement possible du percuteur, repérée à partir des contours locaux du relief Ames"],
+  "中央缺少可判讀的表面紋理": ["Insufficient surface texture in the central region", "Texture de surface insuffisante dans la zone centrale"],
+  "從裁切照片的可見輪廓定位底火與擊針粗區域": ["Primer and firing pin regions localized from the visible contours in the cropped photograph", "Régions de l’amorce et du percuteur localisées à partir des contours visibles sur la photographie recadrée"],
   "紅 · 槍機端面壓痕": ["Red · Breech face impression", "Rouge · Empreinte de la tranche de culasse"],
   "綠 · 擊針孔剪切痕": ["Green · Firing pin aperture shear", "Vert · Trace de cisaillement au bord de l’orifice du percuteur"],
   "青 · 擊針壓痕": ["Cyan · Firing pin impression", "Cyan · Empreinte du percuteur"],
@@ -30,7 +37,7 @@ window.I18n.add({
   "適用 Ames 量測樣式。紅色可選官方環帶或局部研究候選，其他色層依個別證據標示。": ["For Ames-style measurements. The red layer can show the published annular region or the experimental local region. Other layers are assessed separately.", "Pour les mesures de type Ames. La couche rouge peut afficher la région annulaire publiée ou la région locale expérimentale. Les autres couches sont évaluées séparément."],
   "一般浮雕可提供外觀候選，照明與來源會影響輪廓。": ["Uses the rendered appearance to propose regions. Lighting and image source can affect the outlines.", "Propose des régions à partir de l’aspect du rendu. L’éclairage et la source de l’image peuvent modifier les contours."],
   "適用 Ames 樣式斜光浮雕，直接從圖中可見輪廓辨識。": ["For Ames-style shaded relief under oblique illumination. Uses the visible outlines in the image.", "Pour les rendus ombrés de type Ames sous éclairage oblique. L’analyse s’appuie sur les contours visibles."],
-  "未知色階無法還原高度。可查看灰階分支，專用分支保留未評估。": ["Height cannot be recovered without a known color scale. The grayscale analysis is available, and the image-specific analysis is left unassessed.", "Sans échelle de couleurs connue, il est impossible de récupérer les hauteurs. L’analyse en niveaux de gris est disponible, et l’analyse adaptée au type d’image reste non évaluée."],
+  "已知色階可換算成相對高度。其他色階使用灰階分析。": ["A recognized color scale provides relative heights. Other palettes use grayscale analysis.", "Une échelle de couleurs reconnue fournit des hauteurs relatives. Les autres palettes sont analysées en niveaux de gris."],
   "請選擇拍攝光源。紅、青為照片中的粗區域，局部痕跡單獨標示。": ["Select the illumination used for the photograph. Red and cyan show approximate regions of interest. Local marks are shown separately.", "Sélectionnez l’éclairage utilisé pour la photographie. Le rouge et le cyan désignent des régions d’intérêt approximatives. Les marques locales sont affichées séparément."],
   "使用同一枚、同一側的側光與環光原始照片。配準證據不足時保留單張側光結果。": ["Use the original side-lit and ring-lit photographs of the same side of the same cartridge case. If registration is unreliable, the app uses the side-lit image alone.", "Utilisez les photographies originales du même côté de la même douille, l’une sous éclairage latéral et l’autre sous éclairage annulaire. Si le recalage n’est pas fiable, seule la photographie en éclairage latéral est analysée."],
   "適用受控仿真圖樣。仿真標註與真實樣本的證據範圍不同。": ["For controlled synthetic images. Synthetic annotations and physical specimens support different conclusions.", "Pour les images issues d’une simulation contrôlée. Les annotations synthétiques et les échantillons réels n’ont pas la même portée."],
@@ -157,6 +164,7 @@ window.I18n.add({
   "同枚 2D 人工標記重投影": ["Reprojected 2D manual annotation of the same cartridge case", "Annotation manuelle 2D reprojetée de la même douille"],
 
   // API messages are catalogued here to leave stored results and API fields stable.
+  "灰階原圖的暗色凹區與外側亮面可辨，不同範圍的局部紋理也一致支持作業灰階圖。": ["A dark central impression and a bright surrounding surface are visible. Texture at several scales matches the project's grayscale scans.", "Une empreinte centrale sombre et une surface périphérique claire sont visibles. La texture observée à plusieurs échelles correspond aux images en niveaux de gris du projet."],
   "局部的明暗、表面顆粒與邊緣接近作業灰階範例。": ["Local contrast, surface texture and edges resemble the project’s grayscale examples.", "Le contraste local, la texture de surface et les contours correspondent aux exemples en niveaux de gris du projet."],
   "局部的灰階分布與坡面紋理接近 Ames 浮雕範例。": ["Local intensity patterns and shaded surface texture resemble Ames relief examples.", "La répartition des niveaux de gris et la texture des pentes ombrées rappellent les exemples de relief Ames."],
   "局部的表面反光與紋理接近反射顯微實拍範例。": ["Local reflections and surface texture resemble reflected-light micrographs.", "Les reflets locaux et la texture de surface rappellent les micrographies en lumière réfléchie."],

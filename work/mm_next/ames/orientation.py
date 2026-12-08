@@ -41,16 +41,27 @@ def rotate_probabilities(views, model):
 
 
 def predict_height(z, valid=None, xy_spacing=None):
-    if valid is not None:
-        window = measured_window(valid)
-        if window is not None:
-            output = _predict_height(np.asarray(z)[window], valid[window], xy_spacing)
-            mask = np.zeros(np.asarray(z).shape, bool)
-            mask[window] = output['red']
-            output['red'] = mask
-            output['diagnostics']['measured_window_yx'] = [[s.start, s.stop] for s in window]
-            return output
-    return _predict_height(z, valid, xy_spacing)
+    grid = np.asarray(z)
+    measured = np.isfinite(grid) if valid is None else np.asarray(valid, bool) & np.isfinite(grid)
+    window = measured_window(measured)
+    if window is None:
+        output = _predict_height(grid, measured, xy_spacing)
+    else:
+        output = _predict_height(grid[window], measured[window], xy_spacing)
+        mask = np.zeros(grid.shape, bool)
+        mask[window] = output['red']
+        output['red'] = mask
+        output['diagnostics']['measured_window_yx'] = [[s.start, s.stop] for s in window]
+    if not output['red'].any():
+        from .annular_recovery import recover
+        candidate = recover(grid, measured)
+        if candidate is not None:
+            output['red'] = candidate
+            output['status'] = 'annular_breech_face_roi_candidate'
+            output['confidence'] = None
+            output['diagnostics']['previous_route'] = output['diagnostics']['route']
+            output['diagnostics']['route'] = 'native_height_annular_plane'
+    return output
 
 
 def _predict_height(z, valid, xy_spacing):

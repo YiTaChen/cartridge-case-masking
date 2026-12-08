@@ -1,0 +1,71 @@
+route,image_type,mask,status,positive_references,dice_at_least_0_90,pass_rate_pct,mean_dice_pct,reference_and_scope
+assignment_gray,Assignment grayscale,red,scored,109,109,100.0000,97.2589,Reviewed reference: 107 human/AI and 2 human
+assignment_gray,Assignment grayscale,green,scored,68,1,1.4706,77.4920,Locked references: 39 human and 29 human/AI
+assignment_gray,Assignment grayscale,cyan,scored,111,103,92.7928,94.4455,Human reference
+assignment_gray,Assignment grayscale,drag,scored,115,49,42.6087,84.9411,"Locked references: 113 human, 1 human/AI and 1 AI"
+assignment_gray,Assignment grayscale,purple,unscored,,,,,No complete aligned positive reference in this evaluation
+ames_height,Ames native height (X3P),red,scored,92,78,84.7826,93.0451,Official FiX3P annulus
+ames_height,Ames native height (X3P),green,scored,58,0,0.0000,69.9288,"Registered, reviewed human and human/AI references"
+ames_height,Ames native height (X3P),cyan,scored,78,78,100.0000,96.0596,"Registered, reviewed human and human/AI references"
+ames_height,Ames native height (X3P),drag,scored,80,27,33.7500,83.3255,"Registered, reviewed human and human/AI references"
+ames_height,Ames native height (X3P),purple,unscored,,,,,No complete aligned positive reference in this evaluation
+height,General native height (CSAFE X3P),red,scored,22,21,95.4545,93.4380,CSAFE blind split; official human annulus
+height,General native height (CSAFE X3P),green,unscored,,,,,This source provides an official annulus only
+height,General native height (CSAFE X3P),cyan,unscored,,,,,This source provides an official annulus only
+height,General native height (CSAFE X3P),drag,unscored,,,,,This source provides an official annulus only
+height,General native height (CSAFE X3P),purple,unscored,,,,,This source provides an official annulus only
+height,General native height (NIST X3P),red,scored,2,1,50.0000,92.4124,Two held Weller scans; registered human annulus from a second instrument
+height,General native height (NIST X3P),green,unscored,,,,,Partial positive sectors only; no complete outline
+height,General native height (NIST X3P),cyan,scored,22,20,90.9091,94.1184,Independent complete AI trace; original measurement
+height,General native height (NIST X3P),drag,scored,7,0,0.0000,5.7519,Independent complete AI trace; original measurement
+height,General native height (NIST X3P),purple,unscored,,,,,No complete aligned positive reference in this evaluation
+ames_relief,Ames grayscale relief,red,scored,85,67,78.8235,91.9615,Official FiX3P annulus
+ames_relief,Ames grayscale relief,green,scored,58,0,0.0000,69.3221,"Registered, reviewed human and human/AI references"
+ames_relief,Ames grayscale relief,cyan,scored,78,78,100.0000,95.7309,"Registered, reviewed human and human/AI references"
+ames_relief,Ames grayscale relief,drag,scored,80,18,22.5000,84.2936,"Registered, reviewed human and human/AI references"
+ames_relief,Ames grayscale relief,purple,unscored,,,,,No complete aligned positive reference in this evaluation
+relief_gray,General grayscale relief (NIST),red,scored,4,0,0.0000,0.0000,Four transferred human Weller annuli; original relief
+relief_gray,General grayscale relief (NIST),green,unscored,,,,,Partial positive sectors only; no complete outline
+relief_gray,General grayscale relief (NIST),cyan,scored,22,14,63.6364,82.1868,Independent complete AI trace; original relief
+relief_gray,General grayscale relief (NIST),drag,scored,7,0,0.0000,0.0000,Independent complete AI trace; original relief
+relief_gray,General grayscale relief (NIST),purple,unscored,,,,,No complete aligned positive reference in this evaluation
+height_palette,"False-colour height (known palette, Ames renders)",red,scored,18,1,5.5556,63.5303,Ames X3P-derived palette raster; Official FiX3P annulus
+height_palette,"False-colour height (known palette, Ames renders)",green,scored,9,0,0.0000,1.6090,"Ames X3P-derived palette raster; Registered, reviewed human and human/AI references"
+height_palette,"False-colour height (known palette, Ames renders)",cyan,scored,14,0,0.0000,66.8397,"Ames X3P-derived palette raster; Registered, reviewed human and human/AI references"
+height_palette,"False-colour height (known palette, Ames renders)",drag,scored,16,0,0.0000,7.6154,"Ames X3P-derived palette raster; Registered, reviewed human and human/AI references"
+height_palette,"False-colour height (known palette, Ames renders)",purple,unscored,,,,,No complete aligned positive reference in this evaluation
+photo,"Reflectance photo, lighting unspecified",red,scored,25,24,96.0000,96.2255,"Dundee expert coarse ROI; 25 held firearms, illumination withheld"
+photo,"Reflectance photo, lighting unspecified",green,unscored,,,,,No complete aligned positive reference in this evaluation
+photo,"Reflectance photo, lighting unspecified",cyan,scored,25,22,88.0000,94.9050,"Dundee expert coarse ROI; 25 held firearms, illumination withheld"
+photo,"Reflectance photo, lighting unspecified",drag,scored,80,0,0.0000,0.0000,Public-build replay on AI-reviewed visible drag traces; retrospective
+photo,"Reflectance photo, lighting unspecified",purple,unscored,,,,,No complete aligned positive reference in this evaluation
+photo,"Reflectance photo, ring light",red,scored,25,25,100.0000,97.2106,Dundee expert coarse ROI; 25 held firearms
+photo,"Reflectance photo, ring light",green,unscored,,,,,No complete aligned positive reference in this evaluation
+photo,"Reflectance photo, ring light",cyan,scored,25,25,100.0000,96.5033,Dundee expert coarse ROI; 25 held firearms
+photo,"Reflectance photo, ring light",drag,scored,40,0,0.0000,4.7630,"AI-reviewed visible drag, traced per source view; retrospective"
+photo,"Reflectance photo, ring light",purple,unscored,,,,,No complete aligned positive reference in this evaluation
+photo,"Reflectance photo, side light",red,scored,25,24,96.0000,95.9710,Dundee expert coarse ROI; 25 held firearms
+photo,"Reflectance photo, side light",green,unscored,,,,,No complete aligned positive reference in this evaluation
+photo,"Reflectance photo, side light",cyan,scored,25,22,88.0000,94.4311,Dundee expert coarse ROI; 25 held firearms
+photo,"Reflectance photo, side light",drag,scored,40,0,0.0000,0.0000,"AI-reviewed visible drag, traced per source view; retrospective"
+photo,"Reflectance photo, side light",purple,unscored,,,,,No complete aligned positive reference in this evaluation
+photo_pair,"Reflectance photos, matched ring + side",red,scored,25,24,96.0000,95.9550,Dundee expert coarse ROI; 25 held firearms
+photo_pair,"Reflectance photos, matched ring + side",green,unscored,,,,,No complete aligned positive reference in this evaluation
+photo_pair,"Reflectance photos, matched ring + side",cyan,scored,25,22,88.0000,94.3640,Dundee expert coarse ROI; 25 held firearms
+photo_pair,"Reflectance photos, matched ring + side",drag,scored,40,0,0.0000,0.0000,Public-build replay on AI-reviewed visible drag traces; retrospective
+photo_pair,"Reflectance photos, matched ring + side",purple,unscored,,,,,No complete aligned positive reference in this evaluation
+synthetic_single,"Simulation, single image",red,scored,24,24,100.0000,97.2810,Exact generator mask; 24 fresh held surfaces
+synthetic_single,"Simulation, single image",green,scored,19,8,42.1053,87.4079,Exact generator mask; 24 fresh held surfaces
+synthetic_single,"Simulation, single image",cyan,scored,22,16,72.7273,91.5111,Exact generator mask; 24 fresh held surfaces
+synthetic_single,"Simulation, single image",drag,scored,19,4,21.0526,76.3167,Exact generator mask; 24 fresh held surfaces
+synthetic_single,"Simulation, single image",purple,scored,21,9,42.8571,82.8794,Exact generator mask; 24 fresh held surfaces
+synthetic_single_low_fp,"Simulation, single image (low-FP drag trial)",red,scored,24,24,100.0000,97.2810,Exact generator mask; 24 fresh held surfaces
+synthetic_single_low_fp,"Simulation, single image (low-FP drag trial)",green,scored,19,8,42.1053,87.4079,Exact generator mask; 24 fresh held surfaces
+synthetic_single_low_fp,"Simulation, single image (low-FP drag trial)",cyan,scored,22,16,72.7273,91.5111,Exact generator mask; 24 fresh held surfaces
+synthetic_single_low_fp,"Simulation, single image (low-FP drag trial)",drag,scored,19,0,0.0000,59.6483,Exact generator mask; 24 fresh held surfaces
+synthetic_single_low_fp,"Simulation, single image (low-FP drag trial)",purple,scored,21,9,42.8571,82.8794,Exact generator mask; 24 fresh held surfaces
+synthetic_multilight,"Simulation, six calibrated lights",red,scored,24,24,100.0000,97.7152,Exact generator mask; 24 fresh held surfaces
+synthetic_multilight,"Simulation, six calibrated lights",green,scored,19,11,57.8947,90.9491,Exact generator mask; 24 fresh held surfaces
+synthetic_multilight,"Simulation, six calibrated lights",cyan,scored,22,21,95.4545,94.5301,Exact generator mask; 24 fresh held surfaces
+synthetic_multilight,"Simulation, six calibrated lights",drag,scored,19,11,57.8947,88.3747,Exact generator mask; 24 fresh held surfaces
+synthetic_multilight,"Simulation, six calibrated lights",purple,scored,21,19,90.4762,92.5731,Exact generator mask; 24 fresh held surfaces

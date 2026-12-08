@@ -1,0 +1,24 @@
+{
+ "green": {
+  "weight": 1.0,
+  "threshold": 0.4,
+  "offset": 0,
+  "dice": 0.6700921017382974,
+  "old": 0.0429074527714041,
+  "n": 21,
+  "regress": 1,
+  "at90": 2
+ },
+ "drag": {
+  "weight": 0,
+  "threshold": 0.4,
+  "offset": -0.2,
+  "dice": 0.8236540470941512,
+  "old": 0.8236540470941512,
+  "n": 47,
+  "regress": 0,
+  "at90": 13
+ },
+ "include_texture": true,
+ "checkpoint_sha256": "f594cdf839e8a4165cd9b4d61142bd16e125e7cfeabf19f9b1e33b607374b584"
+}

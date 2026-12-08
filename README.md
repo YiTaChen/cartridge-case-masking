@@ -19,7 +19,7 @@ The browser and local API work with the same saved cases. An AI agent can prepar
 ## Workbench features
 
 - **Analyze scans and photos.** Upload a grayscale scan, a rendered surface image, a reflectance photo, or a native X3P height measurement. The workbench can detect the input type, and you can choose the analysis mode yourself when needed.
-- **Inspect individual marks.** Switch the coloured overlays on and off to check where a mark was detected. Compare the result with the original scan and any available aligned manual annotations. A direction arrow shows firing-pin drag when the scan provides enough evidence. [Examples](#sample-outputs) · [Mask definitions](#method)
+- **Inspect individual marks.** Switch the coloured overlays on and off to check where a mark was detected. Compare the result with the original scan and any available aligned manual annotations. A direction arrow shows firing-pin drag when the scan provides enough evidence. [Examples](#sample-outputs) · [Mask benchmark](#mask-benchmark) · [Mask definitions](#method)
 - **Correct and save a case.** Use a brush or eraser to refine a layer and revert it to the original prediction when needed. Saved cases retain the original upload and can be reopened for further review.
 - **Export masks for further analysis.** Download image-aligned PNG masks and a combined overlay, or export annotations in COCO format to use in other tools.
 - **Automate the same workflow.** A local API lets scripts and AI agents analyze images, inspect and edit masks, and save results. [AI agent integration](#ai-agent-integration)
@@ -98,21 +98,48 @@ python work/mm_next/analyze_v2.py \
   --mode ames_height --native-only --output result/ames-example
 ```
 
-This writes `display.png`, `diagnostics.json`, and the available route-specific masks under `specialized/`. Omit `--native-only` to also run the grayscale pass and save its results under `gray/` along with the comparison files under `replay/`. Use the full pipeline for `assignment_gray` and `height_palette`, which rely on the grayscale pass.
+This writes `display.png`, `diagnostics.json`, and the available route-specific masks under `specialized/`. Omit `--native-only` to also run the grayscale pass and save its results under `gray/` along with the comparison files under `replay/`. Use the full pipeline for assignment grayscale and for height-colour images with an unrecognized palette. A recognized palette is decoded into relative heights for the primary prediction. The grayscale result remains available for comparison.
 
 ## Sample outputs
 
 ![Rotation comparisons with an original-orientation prediction, a rotated input, and a fresh prediction on that rotated input](docs/images/sample-outputs.png)
 
-Each row shows the prediction at the original orientation, the rotated input or its aligned display, and a fresh prediction at the labeled angle. Rotation Dice measures overlap between the two predictions after aligning their pixel grids. The 90° assignment grayscale example retains all four mask layers, with Dice scores from 98.0% to 99.8%. [Sample sources and reuse terms](docs/DATA_SOURCES.md)
+This figure records the earlier rotation benchmark. The specimen library displays the current models. Each row shows the prediction at the original orientation, the rotated input or its aligned display, and a fresh prediction at the labeled angle. Rotation Dice measures overlap between the two predictions after aligning their pixel grids. The 90° assignment grayscale example retains all four mask layers, with Dice scores from 98.0% to 99.8%. [Sample sources and reuse terms](docs/DATA_SOURCES.md)
 
 The browser analysis ZIP includes `display.png`, `diagnostics.json`, `evaluation.json`, and the available binary PNG masks. It also includes `combined.png` when it fits the download size limit. Saving a browser result retains the original files and an `all-masks.png` overlay. The mask editor exports saved predictions or edits as COCO RLE with source-aligned PNG masks.
+
+## Mask benchmark
+
+Each cell shows **pass rate / mean Dice** on original images. A mask passes when its Dice overlap with the reference is at least 0.90. For example, assignment-grayscale drag passed on 49 of 115 positive images (42.6%), and its average overlap was 84.9%. Each image has equal weight. An empty prediction on a visible, fully outlined mark scores zero. A dash means there was no complete positive reference suitable for scoring that layer. **0%** means the layer was scored and no prediction reached the threshold.
+
+The 11 analysis modes are grouped by source and lighting below. Each was evaluated with the indicated image type selected. Counts, reference sources and scores at higher precision are in the [per-layer benchmark CSV](docs/mask-benchmark.csv).
+
+| Image type | Red · breech face | Green · aperture shear | Cyan · pin impression / ROI | Blue · drag | Purple · firing-pin shear |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Assignment grayscale | 100.0% / 97.3% | 1.5% / 77.5% | 92.8% / 94.4% | 42.6% / 84.9% | — |
+| Ames native height (X3P) | 84.8% / 93.0% | 0.0% / 69.9% | 100.0% / 96.1% | 33.8% / 83.3% | — |
+| General native height (CSAFE X3P) | 95.5% / 93.4% | — | — | — | — |
+| General native height (NIST X3P) | 50.0% / 92.4% | — | 90.9% / 94.1% | 0.0% / 5.8% | — |
+| Ames grayscale relief | 78.8% / 92.0% | 0.0% / 69.3% | 100.0% / 95.7% | 22.5% / 84.3% | — |
+| General grayscale relief (NIST) | 0.0% / 0.0% | — | 63.6% / 82.2% | 0.0% / 0.0% | — |
+| False-colour height (known palette, Ames renders) | 5.6% / 63.5% | 0.0% / 1.6% | 0.0% / 66.8% | 0.0% / 7.6% | — |
+| Reflectance photo, lighting unspecified | 96.0% / 96.2% | — | 88.0% / 94.9% | 0.0% / 0.0% | — |
+| Reflectance photo, ring light | 100.0% / 97.2% | — | 100.0% / 96.5% | 0.0% / 4.8% | — |
+| Reflectance photo, side light | 96.0% / 96.0% | — | 88.0% / 94.4% | 0.0% / 0.0% | — |
+| Reflectance photos, matched ring + side | 96.0% / 96.0% | — | 88.0% / 94.4% | 0.0% / 0.0% | — |
+| Simulation, single image | 100.0% / 97.3% | 42.1% / 87.4% | 72.7% / 91.5% | 21.1% / 76.3% | 42.9% / 82.9% |
+| Simulation, single image (low-FP drag trial) | 100.0% / 97.3% | 42.1% / 87.4% | 72.7% / 91.5% | 0.0% / 59.6% | 42.9% / 82.9% |
+| Simulation, six calibrated lights | 100.0% / 97.7% | 57.9% / 90.9% | 95.5% / 94.5% | 57.9% / 88.4% | 90.5% / 92.6% |
+
+- **Scans and renders.** The Ames X3P and relief results use the models shipped in this repository. Red on those inputs measures the official analysis annulus. The general native-height red results cover 22 CSAFE blind-split cases and two held NIST Weller scans. For NIST, cyan and blue use complete AI-drawn reference contours on 22 and seven cases, respectively. The known-palette results use calibrated colour renders of 18 held Ames scans. The real NIST colour examples have no aligned whole-layer references.
+- **Reflectance photos.** Red and cyan use Dundee’s expert coarse regions from 25 held firearms. Blue uses separately AI-reviewed visible drag traces in up to 80 photographs from 40 specimens. A side-light and ring-light pair counts as one input. An archive-wide check on 1,701 single photographs yielded 1,682/1,701 red and 1,587/1,687 cyan masks at or above the threshold.
+- **Simulation.** All three modes use the same 24 new surfaces with exact generator masks. Each layer’s denominator counts the surfaces on which the mark is present. False positives on confirmed negatives, rotation or crop robustness, and automatic image-type detection require separate measurements.
 
 ## Method
 
 1. **Identify the input.** Read X3P metadata or the six-light ZIP manifest when present. For a raster image, score local intensity, texture, shading, and colour across orientations. An uncertain raster can receive a second check that requires agreement from two cropped or contrast-normalized views. The false-colour fallback also checks for colour in the input. The browser offers manual route selection when the result remains uncertain.
-2. **Locate the primer and estimate local marks.** On X3P height scans, exclude invalid measurements and sample outward from the primer centre to find a consistent annular boundary. The Ames routes use an annular region detector and learned fine-layer models. Relief routes use shading and contour evidence. The assignment grayscale route runs the grayscale model. Reflectance processing uses brightness and rim evidence for coarse regions and can align a matching ring-light image to the side-light image. The six-light simulation route uses the supplied light directions.
-3. **Compare the analysis branches.** The full pipeline runs a grayscale pass alongside the route-specific analysis. Where both provide usable masks, the fusion rules compare support layer by layer and record agreement or a review status. Assignment grayscale and false-colour height displays use the grayscale pass for the primary result. Raw branch outputs remain available for inspection.
+2. **Locate the primer and estimate local marks.** On X3P height scans, exclude invalid measurements and sample outward from the primer centre to find a consistent annular boundary. The Ames routes use an annular region detector and learned fine-layer models. On Ames relief, a local texture model recovers short shear bands. General relief processing checks whether the dark center contains any measured surface before outlining the impression. On assignment grayscale scans, a polar U-Net follows firing-pin drag around the predicted impression. A separate texture model checks for local aperture shear along the surrounding wall. The program returns both masks in the original upload coordinates. Reflectance processing uses brightness and rim evidence for coarse regions and can align a matching ring-light image to the side-light image. For simulated surfaces, a U-Net uses grayscale texture from a single view or a height field reconstructed from the six supplied light directions. The six-light route retains its established photometric contour for the firing-pin impression.
+3. **Compare the analysis branches.** The full pipeline runs a grayscale pass alongside the route-specific analysis. Where both provide usable masks, the fusion rules compare support layer by layer and record agreement or a review status. Assignment grayscale images and height displays with an unrecognized palette use the grayscale result. A recognized height palette uses the decoded relative-height result. Raw branch outputs remain available for inspection.
 4. **Export aligned masks and direction.** Map the available layers back to the display grid after orientation and working-grid transforms. Each mask is a binary PNG on that grid. The preview uses stripes where layers overlap. When the impression and distal trace provide enough evidence, the preview draws a blue direction arrow from the proximal region toward the end of the trace.
 
 | Overlay | Region or visible feature |

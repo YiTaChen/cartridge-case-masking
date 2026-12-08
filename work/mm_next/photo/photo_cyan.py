@@ -7,6 +7,8 @@ from scipy.optimize import least_squares
 
 from coarse_boundaries import circle_from_mask, paint, select_geometry, thumbnail
 
+from photo_green import rim_response
+from photo_robust import update_single
 from paired import estimate_paired
 from photo_model import camera_frame, disk, framed_image, normalized_gray, restore_frame, to_small
 from photo_model import predict as calibrated_prediction
@@ -129,6 +131,13 @@ def predict(grey, illumination='unknown'):
     if portrait:
         work = np.rot90(work)
     packet = _predict(work, illumination)
+    update_single(work, packet)
+    green = packet['layers']['green']
+    if green.mask is not None and green.mask.any():
+        audit = rim_response(work, green.mask, packet['layers']['cyan'].mask)
+        packet['diagnostics']['greenRimReview'] = audit
+        if audit.get('isolatedSpecularRim'):
+            green.reason = '候選區的多個截面只見單道反光亮脊，需人工複核孔剪切痕'
     for layer in packet['layers'].values():
         if layer.mask is not None and portrait:
             layer.mask = np.rot90(layer.mask, -1)
