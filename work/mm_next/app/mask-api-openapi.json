@@ -1080,6 +1080,47 @@
         }
       }
     },
+    "/library/overlap": {
+      "get": {
+        "operationId": "getLibraryOverlap",
+        "summary": "逐層比較同一圖庫視圖的現行 PNG 和直接參考 PNG",
+        "description": "精確指定單一視圖。只讀取該列的遮罩，無縮放或代用參考。每個參數各傳一次。",
+        "parameters": [
+          {"name": "pack", "in": "query", "required": true, "schema": {"type": "string", "enum": ["gray", "cross"]}},
+          {"name": "group", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1}},
+          {"name": "case", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1}},
+          {"name": "view", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1}},
+          {"name": "input", "in": "query", "required": true, "schema": {"type": "string", "minLength": 1}}
+        ],
+        "responses": {
+          "200": {
+            "description": "圖庫視圖及逐層重疊結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["pack", "group", "case", "view", "input", "layers"],
+                  "properties": {
+                    "pack": {"type": "string", "enum": ["gray", "cross"]},
+                    "group": {"type": "string"},
+                    "case": {"type": "string"},
+                    "view": {"type": "string"},
+                    "input": {"type": "string"},
+                    "layers": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {"$ref": "#/components/schemas/LibraryOverlapLayer"}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      }
+    },
     "/library/inventory": {
       "get": {
         "operationId": "getLibraryInventory",
@@ -2108,6 +2149,52 @@
           "status",
           "apiVersion"
         ]
+      },
+      "LibraryMaskFile": {
+        "type": "string",
+        "enum": ["ready", "unlisted", "missingFile", "invalidFile"]
+      },
+      "LibraryMaskGrid": {
+        "type": ["object", "null"],
+        "required": ["width", "height"],
+        "properties": {
+          "width": {"type": "integer", "minimum": 1},
+          "height": {"type": "integer", "minimum": 1}
+        }
+      },
+      "LibraryOverlapLayer": {
+        "type": "object",
+        "required": [
+          "layer", "currentStatus", "referenceSource", "currentFile", "referenceFile",
+          "currentGrid", "referenceGrid", "reportedDice", "status", "predictedPixels",
+          "referencePixels", "common", "predictedOnly", "referenceOnly", "iou", "dice"
+        ],
+        "properties": {
+          "layer": {"type": "string"},
+          "currentStatus": {"type": "string"},
+          "referenceSource": {"type": "string", "enum": ["manual", "projected", "synthetic", "agent", "other", "unlisted"]},
+          "currentFile": {"$ref": "#/components/schemas/LibraryMaskFile"},
+          "referenceFile": {"$ref": "#/components/schemas/LibraryMaskFile"},
+          "currentGrid": {"$ref": "#/components/schemas/LibraryMaskGrid"},
+          "referenceGrid": {"$ref": "#/components/schemas/LibraryMaskGrid"},
+          "reportedDice": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1,
+            "description": "原索引的 Dice，可能採用不同解析度。"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["compared", "bothEmpty", "noPrediction", "noReference", "neither", "differentShape"]
+          },
+          "predictedPixels": {"type": ["integer", "null"], "minimum": 0},
+          "referencePixels": {"type": ["integer", "null"], "minimum": 0},
+          "common": {"type": ["integer", "null"], "minimum": 0},
+          "predictedOnly": {"type": ["integer", "null"], "minimum": 0},
+          "referenceOnly": {"type": ["integer", "null"], "minimum": 0},
+          "iou": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "dice": {"type": ["number", "null"], "minimum": 0, "maximum": 1}
+        }
       },
       "LibraryView": {
         "type": "object",

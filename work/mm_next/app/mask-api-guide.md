@@ -16,6 +16,23 @@ AI agent 可以用 `python work/mm_next/app/agent_app.py start` 啟動服務，�
 
 `inputMissing` 和 `missingReferences` 表示原圖或參考檔缺失。`declaredEmptyReferences`、`flaggedReferences`、`pendingReferences` 分別計算參考文字明列的確認空層、疑似誤標、待複核。這些標記可能來自仿真或歷史紀錄。預測為空、未評估或缺少參考都不能當成人工確認的空層。
 
+## 比較單一圖庫視圖的遮罩
+
+`GET /api/v1/library/overlap` 可從 `links.libraryOverlap` 取得。用圖庫清單的同一列指定 `pack`、`group`、`case`、`view`、`input`，各傳一次。找不到視圖時回傳 404，參數不完整、索引內圖層重複或檔名不安全時回傳 422。這個唯讀查詢只使用同一列的現行與直接參考 PNG。
+
+```bash
+mask_api='http://127.0.0.1:8770/api/v1'
+query="$(curl --fail-with-body -sS "$mask_api/library/inventory?pack=cross" |
+  jq -r '.views[0] | {pack,group,case,view,input} | to_entries | map(.key + "=" + (.value | @uri)) | join("&")')"
+curl --fail-with-body -sS "$mask_api/library/overlap?$query" | jq '.layers[]'
+```
+
+每層的 `referenceSource` 表示參考來源，`currentStatus` 保留現行狀態。`currentFile` 和 `referenceFile` 分別標示已讀取（`ready`）、未列檔名（`unlisted`）、缺檔（`missingFile`）或檔案無效（`invalidFile`）。`currentGrid`、`referenceGrid` 為各 PNG 的寬高，`predictedPixels`、`referencePixels` 為各自的選取像素數。無法取得時回傳 `null`。
+
+- `status=compared` 時，`common`、`predictedOnly`、`referenceOnly` 分別是兩邊重疊、僅現行選取、僅參考選取的像素數。`iou` 和 `dice` 以 PNG 格網重算，`reportedDice` 另列索引中有效的原始分數，兩者可能採用不同解析度。重疊程度本身無法判定哪一方標錯。
+- `bothEmpty` 表示兩張遮罩皆空，三項像素數為 0，兩個重算分數為 `null`。僅一邊為空且另一邊有選取時，兩個分數皆為 0。
+- `noPrediction`、`noReference`、`neither` 和 `differentShape` 表示無法讀取其中一張或兩張，或尺寸不同。三項重疊與差異像素數和兩個重算分數均為 `null`，不會自動縮放或從其他視圖借用參考。
+
 ## 快速定位測試或遮罩
 
 ```bash

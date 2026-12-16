@@ -415,7 +415,8 @@ class Handler(BaseHTTPRequestHandler):
             except (FileNotFoundError, ValueError, OSError):
                 return self.payload({'direction':None},404)
         if path==API_PREFIX or path.startswith(API_PREFIX+'/'):
-            return self.api_response(mask_api().request('GET',path,parse_qs(url.query)))
+            query = parse_qs(url.query, keep_blank_values=path == API_PREFIX+'/library/overlap')
+            return self.api_response(mask_api().request('GET', path, query))
         assets={'/':('index.html','text/html'),'/theme.js':('theme.js','text/javascript'),'/viewer.js':('viewer.js','text/javascript'),
                 '/library.js':('library.js','text/javascript'),'/style.css':('style.css','text/css'),
                 '/visible-features.js':('visible-features.js','text/javascript'),

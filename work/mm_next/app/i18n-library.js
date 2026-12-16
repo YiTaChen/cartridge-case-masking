@@ -1,6 +1,19 @@
 "use strict";
 
 window.I18n.add({
+  "逐像素比較所選視圖": ["Compare pixels in the selected view", "Comparer les pixels de la vue sélectionnée"],
+  "只計算所選視圖內成對的程式與參考 PNG。不同視圖的遮罩不混用。索引分數可能採用不同解析度。": ["Only output and reference PNG pairs from this view are scored. Catalog scores may use a different resolution.", "Seules les paires de PNG de sortie et de référence de cette vue sont évaluées. La résolution du catalogue peut différer."],
+  "AI 複核": ["AI review", "Révision par IA"],
+  "重投影": ["Reprojected", "Reprojection"],
+  "無直接參考": ["No direct reference", "Aucune référence directe"],
+  "雙方未提供": ["Neither file supplied", "Aucun des deux fichiers fourni"],
+  "無程式輸出": ["No program output", "Aucun résultat du programme"],
+  "尺寸不符": ["Grid mismatch", "Dimensions incompatibles"],
+  "雙方皆空，不計分": ["Both empty, no score", "Deux masques vides, aucun score"],
+  "僅程式 {n} px": ["Output only {n} px", "Sortie seule {n} px"],
+  "僅參考 {n} px": ["Reference only {n} px", "Référence seule {n} px"],
+  "索引 Dice {n}": ["Catalog Dice {n}", "Dice du catalogue {n}"],
+  "無法讀取比較結果": ["Comparison unavailable", "Comparaison indisponible"],
   "分割明暗與紋理": ["Segment tone and texture", "Segmenter les tons et les textures"],
   "選圖分割明暗與紋理": ["Choose image for tone and texture", "Choisir une image pour les tons et textures"],
   "單獨處理一張 2D 影像，不執行原有分類模型。": ["Process one 2D image separately, without running the classification model.", "Traiter une seule image 2D à part, sans exécuter le modèle de classification."],

@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote, urlencode
 
 from PIL import Image
 
-from mm_next.app.library_inventory import inventory
+from mm_next.app.library_inventory import VIEW_FIELDS, inventory, overlap
 from mm_next.app.mask_operations import MAX_OPERATIONS, apply_operations
 from mm_next.app.mask_store import EditConflict, KEYS, SPLITS, png
 from mm_next.app.test_results import TestNameConflict, render_overlay
@@ -310,11 +310,19 @@ class MaskAPI:
                                             'import':PREFIX+'/cases/import','detect':PREFIX+'/detect',
                                             'health':PREFIX+'/health','inputs':PREFIX+'/inputs',
                                             'visibleFeatures':PREFIX+'/visible-features',
+                                            'libraryOverlap':PREFIX+'/library/overlap',
                                             'libraryInventory':PREFIX+'/library/inventory'}))
             if path == PREFIX+'/library/inventory':
                 if set(query) - {'pack'} or len(query.get('pack', [])) > 1:
                     raise ValueError('只接受單一 pack 參數。')
                 return Response(inventory(query.get('pack', [None])[0]))
+            if path == PREFIX+'/library/overlap':
+                if set(query) != {'pack', *VIEW_FIELDS} or any(
+                        not isinstance(values, list) or len(values) != 1
+                        or not isinstance(values[0], str) or not values[0].strip()
+                        for values in query.values()):
+                    raise ValueError('請各提供一次 pack、group、case、view 和 input。')
+                return Response(overlap(**{k: v[0] for k, v in query.items()}))
             if path.removeprefix(PREFIX+'/') in DOCUMENTS:
                 file,mime = DOCUMENTS[path.removeprefix(PREFIX+'/')]
                 return Response((Path(__file__).parent/file).read_bytes(),mime=mime)

@@ -63,10 +63,12 @@ def _tone_masks(y, valid, scale):
         tone = fine * sign
         floor = ndi.grey_opening(np.where(valid, tone, np.float32(256)), size=(window, window))
         support = np.maximum(tone - sign * center, tone - floor)
-        # A wide shadow range need not suppress highlights near saturation,
-        # and conversely for images that are mostly dark.
-        room = center if sign < 0 else 255 - center
-        cutoff = max(8., min(high, .58 * room))
+        # Use each side of the observed tone range separately. Comparing to
+        # theoretical black or white loses broad dim patches after resizing.
+        room = center - lo if sign < 0 else hi - center
+        # Apply the noise floor continuously so a rounding change near
+        # eight gray levels cannot switch to an unrelated threshold.
+        cutoff = max(8., min(high, .85 * room))
         results[name] = _select(np.minimum(delta * sign, support), valid, cutoff, area)
     return results
 
@@ -110,11 +112,22 @@ def segment(image):
     bins = np.bincount(rim, minlength=256)
     if valid.all() and bins.max() > .55 * rim.size:
         mode = int(bins.argmax())
-        flat = (gray >= mode - 7) & (gray <= mode + 7)
+        # Neutral padding can acquire a narrow antialiased fringe and small
+        # islands of compression noise. Bridge those before the flood fill.
+        neutral = 32 <= mode <= 223
+        tolerance = 12 if neutral else 7
+        flat = (gray >= mode - tolerance) & (gray <= mode + tolerance)
+        if neutral:
+            flat = ndi.minimum_filter(ndi.maximum_filter(flat, 3), 3)
         border = flat.copy()
         border[1:-1, 1:-1] = False
         inside = ~ndi.binary_propagation(border, mask=flat)
         if inside.mean() > .35 and gray[inside].std() > 5:
+            if neutral:
+                # Avoid selecting the interpolated seam as a texture band.
+                inner = ndi.binary_erosion(inside, iterations=2, border_value=1)
+                if inner.sum() >= .75 * inside.sum():
+                    inside = inner
             valid = inside
         del flat, border, inside
     if not valid.any():

@@ -1,9 +1,16 @@
-"""Read-only inventory of library metadata. Never opens uploads or mask pixels."""
+"""Read-only library queries. Only the overlap query decodes masks."""
 
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import re
+
+import numpy as np
+from PIL import Image
+
+from mm_next.app.inputs import IMAGE_PIXELS, MAX_UPLOAD
+from mm_next.app.mask_geometry import compare
+from mm_next.app.mask_store import mask_plane
 
 
 LIBRARY = Path(__file__).parent / 'library'
@@ -50,7 +57,7 @@ def status(row):
     return 'unspecified'
 
 
-def summarize(pack, rows, files):
+def _by_view(pack, rows):
     by_view = defaultdict(dict)
     for row in rows:
         if not isinstance(row, dict) or any(not isinstance(row.get(k), str) or not row[k]
@@ -63,8 +70,11 @@ def summarize(pack, rows, files):
         if row['layer'] in layers:
             raise ValueError(f'{pack} 圖庫同一視圖有重複圖層。')
         layers[row['layer']] = row
+    return by_view
 
-    for key, layers in by_view.items():
+
+def summarize(pack, rows, files):
+    for key, layers in _by_view(pack, rows).items():
         identity = dict(zip(VIEW_FIELDS, key))
         entries = layers.values()
         labels = [r.get('referenceLabel') or '' for r in entries if r.get('reference')]
@@ -79,18 +89,80 @@ def summarize(pack, rows, files):
                    pendingReferences=sum('待複核' in label for label in labels))
 
 
+def _read_index(folder):
+    try:
+        data = json.loads((folder / 'index.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f'無法讀取 {folder.name} 圖庫索引。') from exc
+    if not isinstance(data, dict) or not isinstance(data.get('entries'), list):
+        raise ValueError(f'{folder.name} 圖庫索引缺少 entries 陣列。')
+    return data['entries']
+
+
 def inventory(pack=None):
     if pack is not None and pack not in PACKS:
         raise ValueError('pack 需為 gray 或 cross。')
     views = []
     for name in PACKS if pack is None else (pack,):
         folder = LIBRARY / name
+        rows = _read_index(folder)
         try:
-            data = json.loads((folder / 'index.json').read_text(encoding='utf-8'))
             files = {p.name for p in folder.iterdir() if not p.is_symlink() and p.is_file()}
-        except (OSError, ValueError) as exc:
+        except OSError as exc:
             raise ValueError(f'無法讀取 {name} 圖庫索引。') from exc
-        if not isinstance(data, dict) or not isinstance(data.get('entries'), list):
-            raise ValueError(f'{name} 圖庫索引缺少 entries 陣列。')
-        views.extend(summarize(name, data['entries'], files))
+        views.extend(summarize(name, rows, files))
     return {'views': views}
+
+
+def _check_filename(name):
+    if (not name.strip() or name in ('.', '..') or Path(name).name != name
+            or '\\' in name or '\x00' in name):
+        raise ValueError('圖庫檔名只能包含單一檔名。')
+
+
+def _read_mask(folder, name):
+    """Read a single direct asset and preserve the distinction between blank and absent."""
+    if not name:
+        return 'unlisted', None, None
+    _check_filename(name)
+    path = folder / name
+    if path.is_symlink():
+        raise ValueError('圖庫遮罩不可使用符號連結。')
+    if not path.is_file():
+        return 'missingFile', None, None
+    try:
+        if path.stat().st_size > MAX_UPLOAD:
+            return 'invalidFile', None, None
+        with Image.open(path, formats=['PNG']) as image:
+            if image.width * image.height > IMAGE_PIXELS or image.n_frames != 1:
+                return 'invalidFile', None, None
+            grid = {'width': image.width, 'height': image.height}
+            return 'ready', grid, np.asarray(mask_plane(image)) > 0
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return 'invalidFile', None, None
+
+
+def _layer_overlap(folder, row):
+    current_file, current_grid, pred = _read_mask(folder, row.get('current'))
+    reference_file, reference_grid, ref = _read_mask(folder, row.get('reference'))
+    reported = row.get('dice')
+    if type(reported) not in (float, int) or not 0 <= reported <= 1:
+        reported = None
+    return dict(compare(pred, ref), layer=row['layer'], currentStatus=status(row),
+                referenceSource=reference_source(row), currentFile=current_file,
+                referenceFile=reference_file, currentGrid=current_grid,
+                referenceGrid=reference_grid, reportedDice=reported)
+
+
+def overlap(pack, **identity):
+    """Read only direct, same-row PNG pairs from one exact library view."""
+    if pack not in PACKS:
+        raise ValueError('pack 需為 gray 或 cross。')
+    _check_filename(identity['input'])
+    folder = LIBRARY / pack
+    if LIBRARY.is_symlink() or folder.is_symlink() or (folder / 'index.json').is_symlink():
+        raise ValueError('圖庫目錄與索引不可使用符號連結。')
+    layers = _by_view(pack, _read_index(folder)).get(tuple(identity[k] for k in VIEW_FIELDS))
+    if not layers:
+        raise FileNotFoundError
+    return dict(identity, pack=pack, layers=[_layer_overlap(folder, row) for row in layers.values()])

@@ -78,6 +78,11 @@
       <p id="library-note" class="scope" hidden></p>
       <div id="library-legend" class="mask-legend" aria-label="遮罩圖例" hidden></div>
       <div id="library-cards" class="comparison-grid" role="region" tabindex="0" aria-label="原圖、人工標記與程式預測" data-i18n-aria-label="原圖、人工標記與程式預測"></div>
+      <details id="library-overlap" class="comparison-more" hidden>
+        <summary data-i18n>逐像素比較所選視圖</summary>
+        <p class="scope" data-i18n>只計算所選視圖內成對的程式與參考 PNG。不同視圖的遮罩不混用。索引分數可能採用不同解析度。</p>
+        <ul id="overlap-list" aria-live="polite"></ul>
+      </details>
       <details id="library-other" class="comparison-more" hidden>
         <summary data-i18n>其他參照與歷史結果</summary>
         <button id="library-wider-view" class="secondary" type="button" data-i18n hidden>查看同一原圖的現行模型預測</button>

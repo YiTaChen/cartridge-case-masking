@@ -325,6 +325,60 @@
     }
   }
 
+  let comparisonRequest;
+  function showOverlap(rows, version) {
+    const panel = el("library-overlap"), list = el("overlap-list");
+    comparisonRequest?.abort();
+    list.replaceChildren();
+    panel.hidden = !rows.length;
+    panel.ontoggle = null;
+    if (!rows.length) return;
+    const row = rows[0];
+    const run = async () => {
+      if (!panel.open || version !== revision) return;
+      panel.ontoggle = null;
+      comparisonRequest = new AbortController();
+      const {signal} = comparisonRequest;
+      const params = new URLSearchParams();
+      for (const key of ["pack", "group", "case", "view", "input"]) params.set(key, row[key]);
+      list.textContent = t("載入中…");
+      try {
+        const response = await fetch("/api/v1/library/overlap?" + params, {signal});
+        if (!response.ok) throw Error("comparison");
+        const result = await response.json();
+        if (signal.aborted || version !== revision) return;
+        const labels = {manual: "人工標記", synthetic: "仿真真值", agent: "AI 複核",
+          projected: "重投影", other: "研究參照", unlisted: "無直接參考"};
+        const unavailable = {neither: "雙方未提供", noReference: "無直接參考",
+          noPrediction: "無程式輸出", differentShape: "尺寸不符", bothEmpty: "雙方皆空，不計分"};
+        list.replaceChildren(...rows.map(entry => {
+          const m = result.layers.find(item => item.layer === entry.layer);
+          const item = document.createElement("li");
+          const parts = [t(layerLabel(entry)), t(labels[m.referenceSource])];
+          if ([m.currentFile, m.referenceFile].some(f => f === "invalidFile" || f === "missingFile")) {
+            parts.push(t("圖檔讀取失敗"));
+          } else if (m.status !== "compared") {
+            if (m.status !== "noReference") parts.push(t(unavailable[m.status]));
+          } else {
+            const {width, height} = m.currentGrid;
+            parts.push(width + " × " + height, "Dice " + m.dice.toFixed(4), "IoU " + m.iou.toFixed(4),
+              t("僅程式 {n} px", {n: m.predictedOnly}), t("僅參考 {n} px", {n: m.referenceOnly}));
+            if (Number.isFinite(m.reportedDice)) parts.push(t("索引 Dice {n}", {n: m.reportedDice.toFixed(4)}));
+          }
+          item.textContent = parts.join(" · ");
+          return item;
+        }));
+      } catch {
+        if (version === revision && !signal.aborted) {
+          list.textContent = t("無法讀取比較結果");
+          panel.ontoggle = run;
+        }
+      }
+    };
+    if (panel.open) void run();
+    else panel.ontoggle = run;
+  }
+
   function renderSelection() {
     const version = ++revision;
     cards.replaceChildren();
@@ -338,6 +392,7 @@
     window.VisibleFeatures?.selectLibrary(row?.input ? asset(row, row.input) : null, row?.input);
     const selectedLayer = item => selected.includes(item.layer);
     const rows = selection.filter(selectedLayer);
+    showOverlap(rows, version);
     const active = rows[0];
     const legendBox = el("library-legend");
     const alternative = officialFor(available, row);
@@ -361,7 +416,7 @@
     const prediction = predictions[0], human = comparisonRows[0];
     if (selected.length === 1 && human?.human && prediction?.reference === human.human &&
         prediction.current && Number.isFinite(prediction.dice)) {
-      note.push(t("程式預測與人工標記的 Dice 為 {score}", {score: diceScore(prediction.dice)}));
+      note.push(t("索引 Dice {n}", {n: prediction.dice.toFixed(4)}));
     }
     el("library-note").textContent = note.filter(Boolean).join(" ");
     el("library-note").hidden = !el("library-note").textContent;
@@ -420,9 +475,9 @@
     if (research.length) {
       const truth = research.every(item => item.referenceLabel.includes("仿真"));
       const title = truth ? "仿真真值" : "研究參照";
-      const score = selected.length === 1 && research[0].reference === prediction?.reference &&
-        Number.isFinite(prediction?.dice) ? t(truth ? "程式預測與仿真真值的 Dice 為 {score}" :
-          "程式預測與研究參照的 Dice 為 {score}", {score: diceScore(prediction.dice)}) : "";
+      const score = selected.length === 1 && prediction?.current &&
+        research[0].reference === prediction.reference && Number.isFinite(prediction.dice)
+        ? t("索引 Dice {n}", {n: prediction.dice.toFixed(4)}) : "";
       addCard(otherCards, "research", "reference", title, research, score);
     }
     if (rows.some(item => item.previous)) {
@@ -443,11 +498,6 @@
       url.searchParams.set("group", group.value || "all");
       history.replaceState(null, "", url);
     }
-  }
-
-  function diceScore(value) {
-    return new Intl.NumberFormat(window.I18n.locale, {style: "percent", minimumFractionDigits: 1,
-      maximumFractionDigits: 1}).format(value);
   }
 
   function refreshLayers(keepImages = false) {

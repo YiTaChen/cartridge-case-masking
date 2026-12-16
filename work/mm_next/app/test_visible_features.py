@@ -48,6 +48,35 @@ class VisibleFeaturesTest(unittest.TestCase):
         self.assertTrue(masks['bright'][47, 48])
         self.assertFalse(masks['dark'].any())
 
+    def test_local_tone_survives_opposite_contrast_elsewhere(self):
+        field = np.full((96, 128), 64, dtype=np.uint8)
+        field[10:86, 8:13] = 42
+        field[10:86, 25:30] = 42
+        field[30:60, 80:110] = 240
+        for image, faint, strong in ((field, 'dark', 'bright'), (255 - field, 'bright', 'dark')):
+            with self.subTest(faint=faint):
+                masks = features.segment(Image.fromarray(image))
+                self.assertTrue(masks[strong][45, 95])
+                self.assertTrue(masks[faint][48, 10])
+                self.assertTrue(masks[faint][48, 27])
+                self.assertFalse(masks[faint][48, 18])
+
+    def test_neutral_padding_ignores_fringe_and_noise_but_retains_detail(self):
+        field = np.full((96, 128), 128, dtype=np.uint8)
+        field[10:86, 12:116] = 118  # Faint border from resampling.
+        field[12:84, 14:114] = 42
+        field[5, 32:96:3] = 220
+        field[90, 32:96:3] = 24
+        checker = (np.indices((32, 48)) // 2).sum(axis=0) % 2
+        field[32:64, 40:88] = np.where(checker, 64, 20)
+        padding = np.ones(field.shape, dtype=bool)
+        padding[12:84, 14:114] = False
+        masks = features.segment(Image.fromarray(field))
+        self.assertTrue(masks['texture'][42:54, 58:70].all())
+        for name, mask in masks.items():
+            with self.subTest(layer=name):
+                self.assertFalse(mask[padding].any())
+
     def test_repeated_detail_separate_from_smooth_gradient(self):
         field = np.tile(np.linspace(15, 235, 120, dtype=np.uint8), (96, 1))
         self.assertFalse(features.segment(Image.fromarray(field))['texture'].any())
