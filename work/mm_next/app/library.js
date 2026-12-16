@@ -335,6 +335,7 @@
     const multiple = selected.length > 1;
     const selection = available.filter(row => viewKey(row) === view.value);
     const row = selection[0];
+    window.VisibleFeatures?.selectLibrary(row?.input ? asset(row, row.input) : null, row?.input);
     const selectedLayer = item => selected.includes(item.layer);
     const rows = selection.filter(selectedLayer);
     const active = rows[0];

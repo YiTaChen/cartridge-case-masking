@@ -17,6 +17,7 @@
   <script src="/viewer.js" defer></script>
   <script src="/mask-workspace.js" defer></script>
   <script src="/test-workspace.js" defer></script>
+  <script src="/visible-features.js" defer></script>
   <script src="/library.js" defer></script>
 </head>
 <body>
@@ -66,7 +67,10 @@
       </div>
     </div>
     <div id="library-detail" class="panel library-review-panel" hidden>
-      <h2 data-i18n>影像對照</h2>
+      <div class="visible-heading">
+        <h2 data-i18n>影像對照</h2>
+        <button id="visible-library" class="secondary" type="button" aria-haspopup="dialog" aria-controls="visible-dialog" data-i18n disabled>分割明暗與紋理</button>
+      </div>
       <div class="library-filters">
         <label><span data-i18n>影像來源／圖種</span><select id="library-view"></select></label>
         <fieldset class="mask-checks" id="library-layer"><legend data-i18n>顯示遮罩</legend></fieldset>
@@ -106,6 +110,10 @@
           <span class="file-drop-name" id="partner-selection" hidden></span>
           <span class="file-drop-error" id="partner-drop-error" role="status"></span>
         </label>
+          </div>
+          <div class="visible-upload">
+            <button type="button" class="secondary" id="visible-upload" aria-haspopup="dialog" aria-controls="visible-dialog" data-i18n>選圖分割明暗與紋理</button>
+            <span class="route-help" data-i18n>單獨處理一張 2D 影像，不執行原有分類模型。</span>
           </div>
           <div id="kind-detection" class="kind-detection" hidden>
             <div role="status" aria-live="polite">
@@ -234,5 +242,26 @@
   </section>
 </main>
 </div>
+<input type="file" id="visible-file" accept=".png,.jpg,.jpeg,.tiff,.tif,.webp,.bmp" hidden>
+<dialog id="visible-dialog" aria-labelledby="visible-title">
+  <div class="visible-heading">
+    <h2 id="visible-title" data-i18n>明暗與紋理分割</h2>
+    <button id="visible-close" type="button" class="secondary" data-i18n autofocus>關閉</button>
+  </div>
+  <p id="visible-source" class="route-help"></p>
+  <p id="visible-status" class="notice" role="status"></p>
+  <div id="visible-results" hidden>
+    <div id="visible-stage" tabindex="0" role="img" aria-label="明暗與紋理疊圖" data-i18n-aria-label="明暗與紋理疊圖">
+      <div id="visible-stack"><canvas id="visible-base"></canvas></div>
+    </div>
+    <div class="visible-options">
+      <h3 data-i18n>顯示遮罩</h3>
+      <div id="visible-layers"></div>
+      <label><span data-i18n>疊圖不透明度</span><input type="range" id="visible-opacity" min="0" max="100" value="60"></label>
+      <label class="visible-switch"><input id="visible-native" type="checkbox"><span data-i18n>原尺寸（100%）</span></label>
+      <p class="route-help" data-i18n>每層可下載原尺寸黑白 PNG。這些遮罩獨立顯示，不更動既有標註。</p>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>

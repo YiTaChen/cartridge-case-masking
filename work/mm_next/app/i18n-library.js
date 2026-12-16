@@ -1,6 +1,22 @@
 "use strict";
 
 window.I18n.add({
+  "分割明暗與紋理": ["Segment tone and texture", "Segmenter les tons et les textures"],
+  "選圖分割明暗與紋理": ["Choose image for tone and texture", "Choisir une image pour les tons et textures"],
+  "單獨處理一張 2D 影像，不執行原有分類模型。": ["Process one 2D image separately, without running the classification model.", "Traiter une seule image 2D à part, sans exécuter le modèle de classification."],
+  "明暗與紋理分割": ["Tone and texture segmentation", "Segmentation des tons et des textures"],
+  "明暗與紋理疊圖": ["Tone and texture overlay", "Superposition des tons et des textures"],
+  "關閉": ["Close", "Fermer"],
+  "局部暗區": ["Darker areas", "Zones plus sombres"],
+  "局部亮區": ["Brighter areas", "Zones plus claires"],
+  "密集紋理": ["Dense texture", "Texture dense"],
+  "疊圖不透明度": ["Overlay opacity", "Opacité de la superposition"],
+  "每層可下載原尺寸黑白 PNG。這些遮罩獨立顯示，不更動既有標註。": ["Download each mask as a full-size black and white PNG. Existing annotations stay unchanged.", "Téléchargez chaque masque en PNG noir et blanc pleine grandeur. Les annotations existantes restent intactes."],
+  "正在分割明暗與紋理…": ["Segmenting tone and texture…", "Segmentation des tons et des textures en cours…"],
+  "本機服務忙碌中，請稍後再試。": ["The local service is busy. Please try again shortly.", "Le service local est occupé. Réessayez dans un instant."],
+  "請選擇單張 PNG、JPEG、WebP、BMP 或 TIFF，短邊至少 32 像素，總像素不超過 1,600 萬。": ["Choose a single PNG, JPEG, WebP, BMP or TIFF with each side at least 32 pixels and at most 16 megapixels in total.", "Choisissez un fichier PNG, JPEG, WebP, BMP ou TIFF à une seule image, avec au moins 32 pixels par côté et au plus 16 mégapixels en tout."],
+  "無法分割影像，請確認檔案與本機服務。": ["Could not segment this image. Check the file and the local service.", "Impossible de segmenter cette image. Vérifiez le fichier et le service local."],
+  "瀏覽器無法顯示原圖，僅顯示遮罩。仍可下載各層 PNG。": ["The browser cannot preview the original. Masks are shown on their own and remain available for download.", "Le navigateur ne peut pas afficher l’image d’origine. Les masques restent visibles et téléchargeables."],
   "原圖 {number}": ["Source image {number}", "Image source {number}"],
   "作業灰階 · {group} 組": ["Assignment grayscale · Group {group}", "Niveaux de gris de l’exercice · Groupe {group}"],
   "作業灰階": ["Assignment grayscale", "Niveaux de gris de l’exercice"],

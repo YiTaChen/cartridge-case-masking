@@ -94,6 +94,7 @@ Prefix routes in the table with `/api/v1`. GET responses are JSON unless the row
 | Discover routes, samples, and limits | `GET /inputs` | Supported routes, upload limit, and example input URLs. |
 | Audit the built-in library | `GET /library/inventory` | Per-view counts from the local indexes and filenames. Optionally filter by `pack=gray` or `pack=cross`. Missing or empty predictions do not establish a reviewed negative. |
 | Inspect API capabilities | `GET /` and `GET /openapi.json` | Link discovery and machine-readable contract. |
+| Segment visible features only | `POST /visible-features` | Send one 2D raster as raw bytes without query parameters. Read `width`, `height`, and `layers.dark`, `layers.bright`, `layers.texture`. Each layer contains a binary PNG in `pngBase64` and its selected pixel count in `pixels`. This stateless call creates no draft or saved case. |
 | Detect input type | `POST /detect` | Raw file bytes. Inspect `kind` and the reason when it is uncertain. |
 | Run segmentation | `POST /analyze?kind=auto&name=sample.png` | Processing route, dimensions, per-layer results, `testDraft`, and links. |
 | Save a new result | `POST /cases/test` | JSON `{"name":"sample","token":"<testDraft>"}`. Saves the original bytes and analysis as a named test. |

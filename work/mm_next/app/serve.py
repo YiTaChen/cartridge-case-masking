@@ -37,6 +37,7 @@ from mm_next.app.input_type import describe_detection
 from mm_next.app.mask_api import MaskAPI, PREFIX as API_PREFIX
 from mm_next.app.mask_store import EditConflict, MaskStore, Source, SPLITS, binary_image, mask_plane, source_id
 from mm_next.app.test_results import TestDraft, TestNameConflict, TestResultStore, render_overlay
+from mm_next.app.visible_features import analyze_bytes
 from multimodal.contract.evaluate import regrid, read_binary, KEYS
 
 COLORS={'red':[244,87,100],'cyan':[52,186,219],'green':[52,197,140],'drag':[101,131,249],'purple':[184,103,234]}
@@ -54,6 +55,7 @@ results=OrderedDict()
 results_lock=Lock()
 slots=BoundedSemaphore(2)
 detect_slots=BoundedSemaphore(2)
+feature_slots=BoundedSemaphore(1)
 drafts=OrderedDict()
 mask_store=MaskStore(EXTERNAL_REVIEW.parent/'已儲存遮罩')
 test_store=TestResultStore(HERE.parents[2]/'result', COLORS)
@@ -416,6 +418,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_response(mask_api().request('GET',path,parse_qs(url.query)))
         assets={'/':('index.html','text/html'),'/theme.js':('theme.js','text/javascript'),'/viewer.js':('viewer.js','text/javascript'),
                 '/library.js':('library.js','text/javascript'),'/style.css':('style.css','text/css'),
+                '/visible-features.js':('visible-features.js','text/javascript'),
                 '/i18n.js':('i18n.js','text/javascript'),'/i18n-ui.js':('i18n-ui.js','text/javascript'),
                 '/i18n-service.js':('i18n-service.js','text/javascript'),
                 '/i18n-viewer.js':('i18n-viewer.js','text/javascript'),
@@ -642,6 +645,30 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             detect_slots.release()
 
+    def visible_features(self, query):
+        if query:
+            return self.payload({'error':'invalid_request','message':'可見特徵分割不接受查詢參數。'},422)
+        if self.headers.get_content_type() != 'application/octet-stream':
+            return self.payload({'error':'unsupported_media_type','message':'請上傳 application/octet-stream。'},415)
+        lengths = self.headers.get_all('Content-Length', [])
+        if len(lengths) != 1 or not re.fullmatch(r'[0-9]{1,18}', lengths[0]):
+            return self.payload({'error':'length_required','message':'請指定單一有效的 Content-Length。'},411)
+        count = int(lengths[0])
+        if not 0 < count <= MAX_UPLOAD:
+            return self.payload({'error':'invalid_size','message':'請上傳不超過 35 MiB 的非空檔案。'},413)
+        if not feature_slots.acquire(blocking=False):
+            return self.payload({'error':'busy','message':'可見特徵分割正在執行，請稍後重試。'},429)
+        try:
+            self.connection.settimeout(self.timeout)
+            result = analyze_bytes(read_exact(self.rfile, count))
+        except TimeoutError:
+            return self.payload({'error':'upload_timeout','message':'讀取上傳檔案逾時。'},408)
+        except (ValueError, OSError, Image.DecompressionBombError) as error:
+            return self.payload({'error':'invalid_file','message':str(error) or '無法讀取檔案。'},422)
+        finally:
+            feature_slots.release()
+        return self.payload(result)
+
     def do_POST(self):
         if not self.trusted():
             return self.send_error(403)
@@ -661,6 +688,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.editor_post(request.path,parse_qs(request.query))
         if request.path==API_PREFIX+'/detect':
             return self.detect_input()
+        if request.path==API_PREFIX+'/visible-features':
+            return self.visible_features(request.query)
         api_analysis=request.path==API_PREFIX+'/analyze'
         if not api_analysis and request.path.startswith(API_PREFIX+'/'):
             return self.api_post(request.path,parse_qs(request.query))

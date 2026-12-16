@@ -36,6 +36,18 @@ mask_case="$mask_api/cases/test/$mask_case_path"
 curl --fail-with-body -sS "$mask_case" | jq '{name,width,height,revision,layers,links}'
 ```
 
+## 只分割可見特徵
+
+從 `GET /api/v1` 的 `links.visibleFeatures` 取得 `POST /api/v1/visible-features`。直接上傳一張 PNG、JPEG、BMP、TIFF 或 WebP，不加查詢參數。使用固定長度的 `application/octet-stream`，最多 35 MiB，短邊至少 32 像素，總像素數最多 16,000,000。請逐張傳送，遇到 `429` 時稍後重試。
+
+```bash
+curl --fail-with-body -sS -H 'Content-Type: application/octet-stream' \
+  --data-binary @image.png "$mask_api/visible-features" > features.json
+jq '.layers | map_values(.pixels)' features.json
+```
+
+回應的 `width` 和 `height` 是依 EXIF 方向轉正後的尺寸。`layers` 包含 `dark`（局部暗區）、`bright`（局部亮區）與 `texture`（密集紋理）。每層的 `pngBase64` 解碼後是同尺寸的 PNG，白色 255 表示選取區域，黑色 0 表示背景。`pixels` 是該層選取的像素數，可能為 0。這個端點只描述外觀，不判定成因，也不會建立草稿、儲存案件或修改原有遮罩。
+
 ## 自動判斷圖種
 
 可先將原檔用 `application/octet-stream` 傳到 `POST /api/v1/detect`，讀取 `kind`、判斷理由、原尺寸與備選演算法。這一步只辨識圖種。若 `kind` 為 `null`，請從備選或已知的實際圖種手動指定。上傳至分析 API 時，省略 `kind` 或設成 `auto` 會使用相同判斷。配對照片請指定 `photo_pair`。

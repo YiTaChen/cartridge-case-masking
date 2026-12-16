@@ -865,6 +865,75 @@
         "operationId": "downloadCase"
       }
     },
+    "/visible-features": {
+      "post": {
+        "operationId": "segmentVisibleFeatures",
+        "summary": "分割局部暗區、局部亮區和密集紋理",
+        "description": "只處理一張 2D 影像。不接受查詢參數，不建立草稿或案件。用 Content-Length 指定非空檔案大小，最多 35 MiB。支援 PNG、JPEG、BMP、TIFF 和 WebP，短邊至少 32 像素，總像素數最多 16,000,000。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "依 EXIF 方向轉正後的影像尺寸與三張同尺寸的二值 PNG 遮罩",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisibleFeatures"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "上傳讀取逾時",
+            "content": {
+              "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+            }
+          },
+          "411": {
+            "description": "請提供單一有效的 Content-Length，不接受分塊傳輸",
+            "content": {
+              "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+            }
+          },
+          "413": {
+            "description": "檔案為空或超過大小上限",
+            "content": {
+              "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+            }
+          },
+          "415": {
+            "description": "請使用 application/octet-stream",
+            "content": {
+              "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "description": "另一個可見特徵分割請求正在執行，請稍後重試",
+            "content": {
+              "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+            }
+          },
+          "503": {
+            "description": "服務正在關閉",
+            "content": {
+              "application/json": {"schema": {"$ref": "#/components/schemas/Error"}}
+            }
+          }
+        }
+      }
+    },
     "/detect": {
       "post": {
         "operationId": "detectInputType",
@@ -1898,6 +1967,41 @@
           "error",
           "message"
         ]
+      },
+      "VisibleFeatures": {
+        "type": "object",
+        "required": ["width", "height", "layers"],
+        "properties": {
+          "width": {"type": "integer", "minimum": 32},
+          "height": {"type": "integer", "minimum": 32},
+          "layers": {
+            "type": "object",
+            "required": ["dark", "bright", "texture"],
+            "properties": {
+              "dark": {"$ref": "#/components/schemas/VisibleFeatureLayer"},
+              "bright": {"$ref": "#/components/schemas/VisibleFeatureLayer"},
+              "texture": {"$ref": "#/components/schemas/VisibleFeatureLayer"}
+            }
+          }
+        }
+      },
+      "VisibleFeatureLayer": {
+        "type": "object",
+        "required": ["pngBase64", "pixels"],
+        "properties": {
+          "pngBase64": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "contentMediaType": "image/png",
+            "description": "二值 PNG 的 Base64 本體，0 為背景，255 為選取區域。"
+          },
+          "pixels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16000000,
+            "description": "該層選取的像素數。"
+          }
+        }
       },
       "InputDetection": {
         "type": "object",

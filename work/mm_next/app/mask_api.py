@@ -309,6 +309,7 @@ class MaskAPI:
                                             'openapi':PREFIX+'/openapi.json','analyze':PREFIX+'/analyze',
                                             'import':PREFIX+'/cases/import','detect':PREFIX+'/detect',
                                             'health':PREFIX+'/health','inputs':PREFIX+'/inputs',
+                                            'visibleFeatures':PREFIX+'/visible-features',
                                             'libraryInventory':PREFIX+'/library/inventory'}))
             if path == PREFIX+'/library/inventory':
                 if set(query) - {'pack'} or len(query.get('pack', [])) > 1:
