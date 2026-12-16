@@ -92,6 +92,7 @@ Prefix routes in the table with `/api/v1`. GET responses are JSON unless the row
 | --- | --- | --- |
 | Confirm readiness | `GET /health` | JSON with `status` and `apiVersion`. |
 | Discover routes, samples, and limits | `GET /inputs` | Supported routes, upload limit, and example input URLs. |
+| Audit the built-in library | `GET /library/inventory` | Per-view counts from the local indexes and filenames. Optionally filter by `pack=gray` or `pack=cross`. Missing or empty predictions do not establish a reviewed negative. |
 | Inspect API capabilities | `GET /` and `GET /openapi.json` | Link discovery and machine-readable contract. |
 | Detect input type | `POST /detect` | Raw file bytes. Inspect `kind` and the reason when it is uncertain. |
 | Run segmentation | `POST /analyze?kind=auto&name=sample.png` | Processing route, dimensions, per-layer results, `testDraft`, and links. |

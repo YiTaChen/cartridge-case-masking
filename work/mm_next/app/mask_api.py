@@ -11,6 +11,7 @@ from urllib.parse import quote, unquote, urlencode
 
 from PIL import Image
 
+from mm_next.app.library_inventory import inventory
 from mm_next.app.mask_operations import MAX_OPERATIONS, apply_operations
 from mm_next.app.mask_store import EditConflict, KEYS, SPLITS, png
 from mm_next.app.test_results import TestNameConflict, render_overlay
@@ -307,7 +308,12 @@ class MaskAPI:
                                      links={'cases':PREFIX+'/cases','guide':PREFIX+'/guide',
                                             'openapi':PREFIX+'/openapi.json','analyze':PREFIX+'/analyze',
                                             'import':PREFIX+'/cases/import','detect':PREFIX+'/detect',
-                                            'health':PREFIX+'/health','inputs':PREFIX+'/inputs'}))
+                                            'health':PREFIX+'/health','inputs':PREFIX+'/inputs',
+                                            'libraryInventory':PREFIX+'/library/inventory'}))
+            if path == PREFIX+'/library/inventory':
+                if set(query) - {'pack'} or len(query.get('pack', [])) > 1:
+                    raise ValueError('只接受單一 pack 參數。')
+                return Response(inventory(query.get('pack', [None])[0]))
             if path.removeprefix(PREFIX+'/') in DOCUMENTS:
                 file,mime = DOCUMENTS[path.removeprefix(PREFIX+'/')]
                 return Response((Path(__file__).parent/file).read_bytes(),mime=mime)

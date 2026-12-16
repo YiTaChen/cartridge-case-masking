@@ -4,6 +4,18 @@
 
 AI agent 可以用 `python work/mm_next/app/agent_app.py start` 啟動服務，從 JSON 讀取 `url`，再用同一個指令的 `status` 與 `stop` 查看和關閉該實例。完整安裝與免瀏覽器操作範例見 [AI agent 指南](../../../AGENTS.md)。`GET /api/v1/health` 可確認服務就緒，`GET /api/v1/inputs` 列出可用圖種、範例的下載連結與上傳限制。
 
+## 盤點內建圖庫
+
+`GET /api/v1/library/inventory` 從本機圖庫的索引和檔名統計每個視圖。可加上 `?pack=gray` 或 `?pack=cross`。這個唯讀查詢不會執行分析、解碼圖檔或讀取已儲存的使用者案件。
+
+每列依 `pack`、`group`、`case`、`view`、`input` 分組。`layers` 是索引實際列出的圖層數。下列三組計數各自加總等於 `layers`，未出現的鍵代表 0。
+
+- `current` 依索引的像素數區分 `nonempty` 和 `empty`。`unlisted` 是未列檔名，`missingFile` 是已列檔名但找不到檔案，`unknownPixels` 是有檔案但缺少有效像素數。
+- `statuses` 優先保留索引的狀態碼。沒有狀態碼時，標題寫明未評估且沒有檔名的列歸入 `unassessed`，標題明列待複核的歸入 `review`，其餘列為 `unspecified`。
+- `references` 只統計該列直接連結的參考，依來源文字分為 `manual`、`projected`、`synthetic`、`agent`、`other` 和 `unlisted`。不從同一輸入的其他視圖借用參考。
+
+`inputMissing` 和 `missingReferences` 表示原圖或參考檔缺失。`declaredEmptyReferences`、`flaggedReferences`、`pendingReferences` 分別計算參考文字明列的確認空層、疑似誤標、待複核。這些標記可能來自仿真或歷史紀錄。預測為空、未評估或缺少參考都不能當成人工確認的空層。
+
 ## 快速定位測試或遮罩
 
 ```bash

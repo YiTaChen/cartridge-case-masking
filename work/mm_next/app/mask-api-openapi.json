@@ -1011,6 +1011,52 @@
         }
       }
     },
+    "/library/inventory": {
+      "get": {
+        "operationId": "getLibraryInventory",
+        "summary": "統計內建圖庫的圖層、來源及缺檔狀態",
+        "parameters": [
+          {
+            "name": "pack",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gray",
+                "cross"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "依圖庫、群組、檢體、視圖和輸入檔分組的索引統計",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "views"
+                  ],
+                  "properties": {
+                    "views": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LibraryView"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          }
+        }
+      }
+    },
     "/cases/test/{id}/originals/{index}": {
       "get": {
         "operationId": "getTestOriginal",
@@ -1957,6 +2003,93 @@
         "required": [
           "status",
           "apiVersion"
+        ]
+      },
+      "LibraryView": {
+        "type": "object",
+        "properties": {
+          "pack": {
+            "type": "string",
+            "enum": [
+              "gray",
+              "cross"
+            ]
+          },
+          "group": {
+            "type": "string"
+          },
+          "case": {
+            "type": "string"
+          },
+          "view": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "layers": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "inputMissing": {
+            "type": "boolean"
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "nonempty, empty, unlisted, missingFile, unknownPixels"
+          },
+          "statuses": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "來源狀態碼或 unspecified"
+          },
+          "references": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "manual, projected, synthetic, agent, other, unlisted"
+          },
+          "missingReferences": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "declaredEmptyReferences": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "flaggedReferences": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pendingReferences": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "pack",
+          "group",
+          "case",
+          "view",
+          "input",
+          "layers",
+          "inputMissing",
+          "current",
+          "statuses",
+          "references",
+          "missingReferences",
+          "declaredEmptyReferences",
+          "flaggedReferences",
+          "pendingReferences"
         ]
       },
       "ApiInfo": {

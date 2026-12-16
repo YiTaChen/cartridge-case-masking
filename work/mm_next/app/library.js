@@ -207,21 +207,41 @@
       matches.find(row => !row.studyViews?.length);
   }
 
+  function currentReason(row) {
+    const status = row?.currentStatus || "";
+    if (status === "unassessed" || (!status && row?.currentLabel?.includes("未評估"))) return "未評估";
+    if (status.startsWith("insufficient_")) return "證據不足";
+    if (status === "review" || status.startsWith("review_") || (!status && row?.currentLabel?.includes("待複核"))) return "待複核";
+    if (status === "independent_identity_unvalidated") return "尚未驗證";
+    return "";
+  }
+
+  function columnLabel(row, column) {
+    const label = row?.[column + "Label"];
+    const reason = column === "current" && currentReason(row);
+    if (!reason || label?.includes(reason)) return label;
+    return !label || !row.current ? reason : label + " · " + reason;
+  }
+
   function layerDetails(figure, rows, column, selected, failed, empty) {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
     const list = document.createElement("ul");
-    const counts = {shown: 0, empty: 0, missing: 0, insufficient: 0, unassessed: 0, failed: 0};
+    const counts = {shown: 0, empty: 0, missing: 0, review: 0, unvalidated: 0, insufficient: 0, unassessed: 0, failed: 0};
     for (const key of selected) {
       const row = rows.find(item => item.layer === key);
-      let label = row?.[column + "Label"] || "此檢視未提供";
+      let label = columnLabel(row, column) || "此檢視未提供";
+      const reason = column === "current" && !row?.current && currentReason(row);
       if (failed.has(key)) {
         label += " · 圖檔讀取失敗";
         counts.failed++;
-      } else if (column === "current" && !row?.current && row &&
-                 (row.currentStatus === "unassessed" || label.includes("未評估"))) {
+      } else if (reason === "未評估") {
         counts.unassessed++;
-      } else if (column === "current" && !row?.current && row?.currentStatus === "review") {
+      } else if (reason === "待複核") {
+        counts.review++;
+      } else if (reason === "尚未驗證") {
+        counts.unvalidated++;
+      } else if (reason === "證據不足") {
         counts.insufficient++;
       } else if (!row?.[column]) {
         counts.missing++;
@@ -239,6 +259,8 @@
     if (counts.empty) parts.push(t("{count} 層空罩", {count: counts.empty}));
     if (counts.missing) parts.push(t(column === "human" ? "{count} 層無人工標記" : "{count} 層未提供", {count: counts.missing}));
     if (counts.unassessed) parts.push(t("{count} 層未評估", {count: counts.unassessed}));
+    if (counts.review) parts.push(t("{count} 層待複核", {count: counts.review}));
+    if (counts.unvalidated) parts.push(t("{count} 層尚未驗證", {count: counts.unvalidated}));
     if (counts.insufficient) parts.push(t("{count} 層證據不足", {count: counts.insufficient}));
     if (counts.failed) parts.push(t("{count} 層讀取失敗", {count: counts.failed}));
     summary.textContent = parts.join(" · ");
@@ -281,16 +303,23 @@
       const single = selected.length === 1 ? rows[0] : null;
       const absent = {human: "勾選圖層沒有可對位的人工標記。", reference: "未提供所選圖層的研究參照。",
         previous: "未提供所選圖層的前版結果。", current: "未提供所選圖層的預測。"};
-      const note = single?.[key + "Label"] || (!ready.length && absent[key]);
+      const label = columnLabel(single, key);
+      const note = label || (!ready.length && absent[key]);
       if (note || (failed.size && !ready.length)) {
         const description = document.createElement("p");
         description.className = "column-source";
         description.textContent = failed.size && !ready.length ? t("遮罩圖檔讀取失敗。") :
-          single?.[key + "Label"] ? metadataLabel(note) : t(note);
+          label ? metadataLabel(note) : t(note);
         if (single && empty.length && !note?.includes("空")) description.append(" · " + t("空遮罩"));
         figure.append(description);
       }
       if (selected.length > 1) layerDetails(figure, rows, key, selected, failed, new Set(empty));
+      if (key === "current" && (empty.length || sources.length < selected.length)) {
+        const hint = document.createElement("p");
+        hint.className = "column-source";
+        hint.textContent = t("空遮罩或未提供預測，都無法代表人工已確認為空。");
+        figure.append(hint);
+      }
     } catch {
       if (version === revision) message(frame, t("無法顯示圖檔"));
     }
