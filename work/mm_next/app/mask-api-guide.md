@@ -177,3 +177,9 @@ jq '.dryRun=false | del(.preview)' mask-operations.json |
 | 504 | 分析超時。檢查服務日誌與 Chrome 安裝。 |
 
 使用 `links.download` 取得 ZIP，測試原檔包含在 ZIP 內。完整疊圖使用 `links.overlay`。機器可讀規格位於 `GET /api/v1/openapi.json`。
+
+## 實拍照片的共用邊界修正
+
+單張與配對照片完成原有運算後，如果青色與紅色遮罩均已存在且互斥，會用原圖灰階檢查圓形內區與外區的共用邊界。照片配對完成後使用主圖的像素座標。僅在多方向出現一致的明暗變化時才調整。修正保留聯集，缺少或空白的遮罩維持原狀。影像分割不讀取人工圖層。
+
+當共用邊界改變時，分析資料夾的 `diagnostics.json` 會有 `boundaryRefinement`。其中 `method` 為外圍邊緣 `enclosing_edge`、亮帶內緣 `broad_ridge` 或平坦區延伸 `flat_margin`。`radiusBefore` 和 `radiusAfter` 以原圖像素表示，`center` 為水平與垂直座標，`movedPixels` 為移交到相鄰區域的像素數。`angularSupport` 代表符合亮度差條件的取樣方向比例。原有信心值在邊界變動時清空。既有存檔和靜態圖庫不會被回寫。

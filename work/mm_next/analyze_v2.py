@@ -158,6 +158,15 @@ def run_algorithm(path, route, illumination, partner=None, red_profile='official
                     statuses[key] = 'candidate' if np.any(masks[key]) else 'review'
                     confidence[key] = None
                     scopes[key] += ' · 同枚配準'
+        from mm_next.app.region_boundaries import refine_partition
+        inner, outer, change = refine_partition(gray, masks.get('cyan'), masks.get('red'))
+        if change:
+            masks.update(cyan=inner, red=outer)
+            diag['boundaryRefinement'] = change
+            for key in ('cyan', 'red'):
+                confidence[key] = None
+                scopes[key] += ' · 依灰階調整共用邊界'
+                diag['perLayer'][key] = scopes[key]
         explain_photo('side' if route=='photo_pair' else illumination, masks, statuses, scopes, diag)
         return source, masks, statuses, confidence, scopes, diag, validity
 
