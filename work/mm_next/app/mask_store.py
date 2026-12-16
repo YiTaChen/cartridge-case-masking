@@ -76,19 +76,35 @@ def image_name(name):
     return re.sub(r'[^\w.-]+', '-', stem, flags=re.UNICODE).strip('.-_')[:75] or 'input'
 
 
+def mask_plane(im):
+    """Decode a stored PNG as the browser viewer and editor do, returning 0/255."""
+    if im.mode == '1' and 'transparency' not in im.info:
+        return im.convert('L')
+    if im.mode == 'L' and 'transparency' not in im.info:
+        level = im
+    else:
+        rgba = im.convert('RGBA')
+        level = ImageChops.lighter(rgba.getchannel('R'), rgba.getchannel('G'))
+        level = ImageChops.lighter(level, rgba.getchannel('B'))
+        alpha = rgba.getchannel('A')
+        if alpha.getextrema()[0] == 0:
+            # Hidden RGB values cannot determine the encoding of visible pixels.
+            visible = alpha.point([0] + [255] * 255)
+            level = ImageChops.darker(level, visible)
+            if level.getbbox() is None:
+                return visible
+    # Binary indexed data may store foreground as 1 instead of 255.
+    cutoff = 1 if level.getextrema()[1] <= 1 else 128
+    return level.point([0] * cutoff + [255] * (256 - cutoff))
+
+
 def binary_image(blob, size, check_png=True):
     if not blob:
         raise ValueError('遮罩資料為空。')
     with Image.open(BytesIO(blob)) as im:
         if (check_png and im.format != 'PNG') or im.size != tuple(size):
             raise ValueError('遮罩須為 PNG，且像素尺寸與原圖相同。')
-        if im.mode in ('RGBA', 'LA') or 'transparency' in im.info:
-            rgba = im.convert('RGBA')
-            gray = rgba.convert('L')
-            image = ImageChops.multiply(gray, rgba.getchannel('A'))
-        else:
-            image = im.convert('L')
-        return image.point([0] * 128 + [255] * 128)
+        return mask_plane(im)
 
 
 def png(image):

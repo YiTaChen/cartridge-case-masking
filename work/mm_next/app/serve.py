@@ -35,7 +35,7 @@ from mm_next.app.drag_direction import infer_direction, paint_direction
 from mm_next.app.inputs import IMAGE_FORMATS, IMAGE_PIXELS, MAX_UPLOAD
 from mm_next.app.input_type import describe_detection
 from mm_next.app.mask_api import MaskAPI, PREFIX as API_PREFIX
-from mm_next.app.mask_store import EditConflict, MaskStore, Source, SPLITS, binary_image, source_id
+from mm_next.app.mask_store import EditConflict, MaskStore, Source, SPLITS, binary_image, mask_plane, source_id
 from mm_next.app.test_results import TestDraft, TestNameConflict, TestResultStore, render_overlay
 from multimodal.contract.evaluate import regrid, read_binary, KEYS
 
@@ -259,7 +259,8 @@ def collect(out):
             path=Path(row['fusionPath'])
         pixels=None
         if path is not None and path.is_file() and row['predicted'] is not None:
-            pixels=regrid(read_binary(path),shape)
+            with Image.open(path) as stored:
+                pixels = regrid(np.asarray(mask_plane(stored)) > 0, shape)
             if method=='gray' and validity is not None:
                 pixels &= validity
             files[f'{method}/{key}.png']=pixels
