@@ -32,7 +32,8 @@
   const official = row => row.predictionView === true || row.pack === "gray" || row.view === "ames-current-all";
   const viewPriority = row => official(row) ? (row.predictionProfile === "trial" ? 1 : 0) : 2;
   const needsReview = row => official(row) && !row.human && Boolean(row.current) && row.currentPixels > 0;
-  const isAnnular = row => row.view.startsWith("ames-") || (row.layer === "red" && row.currentLabel?.includes("環帶"));
+  const isAnnular = row => row.view.startsWith("ames-") || (row.layer === "red" &&
+    (row.currentLabel?.includes("環帶") || row.referenceLabel === "官方端面分析環帶"));
   function metadataLabel(value) {
     if (!value || window.I18n.locale === "zh-Hant") return value;
     const exact = t(value);
