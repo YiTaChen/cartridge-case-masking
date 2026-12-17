@@ -1,5 +1,12 @@
 # Operate the workbench from an AI agent
 
+> [!WARNING]
+> **待獨立複查（2026-12-16，`3e23e33` 至 `55fc4f3`）**
+>
+> 專案負責人認為本次 AI agent 的表現太差，對其判讀、程式改動與驗證結果的可靠性有疑慮。後續接手者請獨立複查，勿將本輪結果視為已驗收。
+>
+> 請從原始輸入重現改動前後的結果，逐圖核對異常遮罩與人工標註。特別確認遮罩數量偏少的問題是否已解決，並將自動輸出、逐圖修訂候選及從仿真參考還原的遮罩分開評估。本次調整與評分使用同一批影像，仍需用獨立資料驗證。
+
 Use the local API to analyze user-supplied 9 mm cartridge case images, review and correct masks, and save results without opening the web interface. Work only with inputs and output locations the user authorizes. Report the saved case IDs, paths, and any layers that need review.
 
 ## Install and start
